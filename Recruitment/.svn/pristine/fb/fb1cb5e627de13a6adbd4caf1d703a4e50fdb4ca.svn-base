@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "/U6WfIfzfUYDZrbAexRp+SH+SuasNYXft9UuAcQPkgA=",
+  "Source": "JobRequirement.API",
+  "BasePath": "_content/JobRequirement.API",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

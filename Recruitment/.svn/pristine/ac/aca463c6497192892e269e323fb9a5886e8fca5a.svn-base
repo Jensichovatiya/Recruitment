@@ -1,0 +1,275 @@
+using Newtonsoft.Json;
+
+namespace JobRequirement.API.Models
+{
+    public class CareersSettingsRequest
+    {
+        [JsonProperty("settingsId")]
+        public long SettingsId { get; set; }
+
+        [JsonProperty("companyName")]
+        public string CompanyName { get; set; }
+        [JsonProperty("tagline")]
+        public string CompanyTagline { get; set; }
+        [JsonProperty("about")]
+        public string CompanyDescription { get; set; }
+        [JsonProperty("email")]
+        public string CompanyEmail { get; set; }
+        [JsonProperty("phone")]
+        public string CompanyPhone { get; set; }
+        [JsonProperty("address")]
+        public string CompanyAddress { get; set; }
+        [JsonProperty("city")]
+        public string CompanyCity { get; set; }
+        [JsonProperty("state")]
+        public string CompanyState { get; set; }
+        [JsonProperty("country")]
+        public string CompanyCountry { get; set; }
+        [JsonProperty("zipCode")]
+        public string CompanyZipCode { get; set; }
+
+        [JsonProperty("primaryColor")]
+        public string PrimaryColor { get; set; }
+        [JsonProperty("secondaryColor")]
+        public string SecondaryColor { get; set; }
+        [JsonProperty("accentColor")]
+        public string AccentColor { get; set; }
+        [JsonProperty("textColor")]
+        public string TextColor { get; set; }
+        [JsonProperty("bgColor")]
+        public string BackgroundColor { get; set; }
+        [JsonProperty("logoUrl")]
+        public string LogoUrl { get; set; }
+        [JsonProperty("coverUrl")]
+        public string CoverImageUrl { get; set; }
+        [JsonProperty("faviconUrl")]
+        public string FaviconUrl { get; set; }
+
+        [JsonProperty("headerTitle")]
+        public string HeaderTitle { get; set; }
+        [JsonProperty("headerSubtitle")]
+        public string HeaderSubtitle { get; set; }
+        [JsonProperty("heroImageUrl")]
+        public string HeroImageUrl { get; set; }
+        [JsonProperty("heroButtonText")]
+        public string HeroButtonText { get; set; }
+        [JsonProperty("heroButtonUrl")]
+        public string HeroButtonUrl { get; set; }
+        [JsonProperty("headerLayout")]
+        public int HeaderLayoutId { get; set; }
+        [JsonProperty("showHero")]
+        public bool ShowHeroSection { get; set; }
+        [JsonProperty("applyBtnText")]
+        public string ApplyButtonText { get; set; }
+        [JsonProperty("applyBtnStyle")]
+        public string ButtonStyle { get; set; }
+ 
+        [JsonProperty("jobsPerPage")]
+        public int JobsPerPage { get; set; }
+        [JsonProperty("showJobCount")]
+        public bool ShowJobCount { get; set; }
+        [JsonProperty("showFilters")]
+        public bool ShowFilters { get; set; }
+        [JsonProperty("defaultSortBy")]
+        public string DefaultSortBy { get; set; }
+        [JsonProperty("showSearch")]
+        public bool AllowJobSearch { get; set; }
+        [JsonProperty("jobListLayout")]
+        public string JobLayoutStyle { get; set; }
+        [JsonProperty("layoutStyleId")]
+        public int LayoutStyleId { get; set; }
+        [JsonProperty("showSalary")]
+        public bool ShowSalary { get; set; }
+        [JsonProperty("showApplicants")]
+        public bool ShowApplicants { get; set; }
+ 
+        [JsonProperty("footerTitle")]
+        public string FooterTitle { get; set; }
+        [JsonProperty("footerDescription")]
+        public string FooterDescription { get; set; }
+        [JsonProperty("socialFacebookUrl")]
+        public string SocialFacebookUrl { get; set; }
+        [JsonProperty("socialTwitterUrl")]
+        public string SocialTwitterUrl { get; set; }
+        [JsonProperty("socialLinkedInUrl")]
+        public string SocialLinkedInUrl { get; set; }
+        [JsonProperty("socialInstagramUrl")]
+        public string SocialInstagramUrl { get; set; }
+        [JsonProperty("showFooter")]
+        public bool ShowFooter { get; set; }
+        [JsonProperty("footerLayout")]
+        public string FooterLayout { get; set; }
+        [JsonProperty("showPoweredBy")]
+        public bool ShowPoweredByTracket { get; set; }
+        [JsonProperty("showPrivacyLink")]
+        public bool ShowPrivacyPolicy { get; set; }
+        [JsonProperty("showTermsLink")]
+        public bool ShowTermsCondition { get; set; }
+
+        [JsonProperty("metaTitle")]
+        public string MetaTitle { get; set; }
+        [JsonProperty("metaDescription")]
+        public string MetaDescription { get; set; }
+        [JsonProperty("metaKeywords")]
+        public string MetaKeywords { get; set; }
+        [JsonProperty("ogImageUrl")]
+        public string OgImageUrl { get; set; }
+        [JsonProperty("customDomain")]
+        public string CustomDomain { get; set; }
+        [JsonProperty("enableCustomDomain")]
+        public bool EnableCustomDomain { get; set; }
+
+        [JsonProperty("additionalSettings")]
+        public object AdditionalSettings { get; set; }
+
+        [JsonProperty("userActionBy")]
+        public string UserActionBy { get; set; } = "Admin";
+        [JsonProperty("sourceFrom")]
+        public string SourceFrom { get; set; } = "Web";
+    }
+
+    public class CareersSettingsResponse
+    {
+        [JsonProperty("settingsId")]
+        public long SettingsId { get; set; }
+
+        [JsonProperty("companyName")]
+        public string CompanyName { get; set; }
+        [JsonProperty("tagline")]
+        public string CompanyTagline { get; set; }
+        [JsonProperty("about")]
+        public string CompanyDescription { get; set; }
+        [JsonProperty("email")]
+        public string CompanyEmail { get; set; }
+        [JsonProperty("phone")]
+        public string CompanyPhone { get; set; }
+        [JsonProperty("address")]
+        public string CompanyAddress { get; set; }
+        [JsonProperty("city")]
+        public string CompanyCity { get; set; }
+        [JsonProperty("state")]
+        public string CompanyState { get; set; }
+        [JsonProperty("country")]
+        public string CompanyCountry { get; set; }
+        [JsonProperty("zipCode")]
+        public string CompanyZipCode { get; set; }
+
+        [JsonProperty("primaryColor")]
+        public string PrimaryColor { get; set; }
+        [JsonProperty("secondaryColor")]
+        public string SecondaryColor { get; set; }
+        [JsonProperty("accentColor")]
+        public string AccentColor { get; set; }
+        [JsonProperty("textColor")]
+        public string TextColor { get; set; }
+        [JsonProperty("bgColor")]
+        public string BackgroundColor { get; set; }
+        [JsonProperty("logoUrl")]
+        public string LogoUrl { get; set; }
+        [JsonProperty("coverUrl")]
+        public string CoverImageUrl { get; set; }
+        [JsonProperty("faviconUrl")]
+        public string FaviconUrl { get; set; }
+
+        [JsonProperty("headerTitle")]
+        public string HeaderTitle { get; set; }
+        [JsonProperty("headerSubtitle")]
+        public string HeaderSubtitle { get; set; }
+        [JsonProperty("heroImageUrl")]
+        public string HeroImageUrl { get; set; }
+        [JsonProperty("heroButtonText")]
+        public string HeroButtonText { get; set; }
+        [JsonProperty("heroButtonUrl")]
+        public string HeroButtonUrl { get; set; }
+        [JsonProperty("headerLayout")]
+        public int HeaderLayoutId { get; set; }
+        [JsonProperty("showHero")]
+        public bool ShowHeroSection { get; set; }
+        [JsonProperty("applyBtnText")]
+        public string ApplyButtonText { get; set; }
+        [JsonProperty("applyBtnStyle")]
+        public string ButtonStyle { get; set; }
+
+        [JsonProperty("jobsPerPage")]
+        public int JobsPerPage { get; set; }
+        [JsonProperty("showJobCount")]
+        public bool ShowJobCount { get; set; }
+        [JsonProperty("showFilters")]
+        public bool ShowFilters { get; set; }
+        [JsonProperty("defaultSortBy")]
+        public string DefaultSortBy { get; set; }
+        [JsonProperty("showSearch")]
+        public bool AllowJobSearch { get; set; }
+        [JsonProperty("jobListLayout")]
+        public string JobLayoutStyle { get; set; }
+        [JsonProperty("layoutStyleId")]
+        public int LayoutStyleId { get; set; }
+        [JsonProperty("showSalary")]
+        public bool ShowSalary { get; set; }
+        [JsonProperty("showApplicants")]
+        public bool ShowApplicants { get; set; }
+
+        [JsonProperty("footerTitle")]
+        public string FooterTitle { get; set; }
+        [JsonProperty("footerDescription")]
+        public string FooterDescription { get; set; }
+        [JsonProperty("socialFacebookUrl")]
+        public string SocialFacebookUrl { get; set; }
+        [JsonProperty("socialTwitterUrl")]
+        public string SocialTwitterUrl { get; set; }
+        [JsonProperty("socialLinkedInUrl")]
+        public string SocialLinkedInUrl { get; set; }
+        [JsonProperty("socialInstagramUrl")]
+        public string SocialInstagramUrl { get; set; }
+        [JsonProperty("showFooter")]
+        public bool ShowFooter { get; set; }
+        [JsonProperty("footerLayout")]
+        public string FooterLayout { get; set; }
+        [JsonProperty("showPoweredBy")]
+        public bool ShowPoweredByTracket { get; set; }
+        [JsonProperty("showPrivacyLink")]
+        public bool ShowPrivacyPolicy { get; set; }
+        [JsonProperty("showTermsLink")]
+        public bool ShowTermsCondition { get; set; }
+
+        [JsonProperty("metaTitle")]
+        public string MetaTitle { get; set; }
+        [JsonProperty("metaDescription")]
+        public string MetaDescription { get; set; }
+        [JsonProperty("metaKeywords")]
+        public string MetaKeywords { get; set; }
+        [JsonProperty("ogImageUrl")]
+        public string OgImageUrl { get; set; }
+        [JsonProperty("customDomain")]
+        public string CustomDomain { get; set; }
+        [JsonProperty("enableCustomDomain")]
+        public bool EnableCustomDomain { get; set; }
+
+        [JsonProperty("additionalSettings")]
+        public object AdditionalSettings { get; set; }
+
+        [JsonProperty("isDeleted")]
+        public bool? IsDeleted { get; set; }
+        [JsonProperty("createdBy")]
+        public string CreatedBy { get; set; }
+        [JsonProperty("createdDate")]
+        public DateTime? CreatedDate { get; set; }
+        [JsonProperty("updatedBy")]
+        public string UpdatedBy { get; set; }
+        [JsonProperty("updatedDate")]
+        public DateTime? UpdatedDate { get; set; }
+        [JsonProperty("sourceFrom")]
+        public string SourceFrom { get; set; }
+
+        public int ResultStatus { get; set; }
+        public string ResultMessage { get; set; }
+    }
+
+    public class CareerSiteLookupsDto
+    {
+        [JsonProperty("headerLayouts")]
+        public List<LookupItemDto> HeaderLayouts { get; set; }
+        [JsonProperty("layoutStyles")]
+        public List<LookupItemDto> LayoutStyles { get; set; }
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "Version": 1,
+  "Hash": "yBTCjZmfuwNiFs7dX8S3ojElnDroqIHP3pemNAJBFRQ=",
+  "Source": "tutor.API",
+  "BasePath": "_content/tutor.API",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [],
+  "DiscoveryPatterns": [],
+  "Assets": []
+}

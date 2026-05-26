@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run:*)",
+      "Bash(xargs grep:*)",
+      "WebFetch(domain:www.behance.net)",
+      "WebFetch(domain:builder.vueform.com)",
+      "Bash(node -e ':*)"
+    ]
+  }
+}

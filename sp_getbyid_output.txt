@@ -1,0 +1,113 @@
+Text                                                                                                                                                                                                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+CREATE PROCEDURE USP_Course_GetById 
+                                                                                                                                                                                                                         
+    @Id NVARCHAR(100)
+                                                                                                                                                                                                                                        
+AS
+                                                                                                                                                                                                                                                           
+BEGIN
+                                                                                                                                                                                                                                                        
+    SET NOCOUNT ON;
+                                                                                                                                                                                                                                          
+
+                                                                                                                                                                                                                                                             
+    SELECT 
+                                                                                                                                                                                                                                                  
+        200 AS ResultStatus, 
+                                                                                                                                                                                                                                
+        'Success' AS ResultMessage;
+                                                                                                                                                                                                                          
+
+                                                                                                                                                                                                                                                             
+    SELECT 
+                                                                                                                                                                                                                                                  
+        c.CourseID AS Id,
+                                                                                                                                                                                                                                    
+        c.CourseTitle AS Title,
+                                                                                                                                                                                                                              
+        c.Category,
+                                                                                                                                                                                                                                          
+        c.Level,
+                                                                                                                                                                                                                                             
+        c.Price,
+                                                                                                                                                                                                                                             
+        c.CreatedBy AS Tutor,
+                                                                                                                                                                                                                                
+        c.CurriculumData,
+                                                                                                                                                                                                                                    
+        c.Description,
+                                                                                                                                                                                                                                       
+        (SELECT COUNT(*) 
+                                                                                                                                                                                                                                    
+         FROM Tracket_Master_Enrollment e 
+                                                                                                                                                                                                                   
+         WHERE e.CourseID = c.CourseID) AS Students,
+                                                                                                                                                                                                         
+        CAST(4.0 + (TRY_CAST(c.CourseID AS INT) % 10) / 10.0 AS DECIMAL(2,1)) AS Rating
+                                                                                                                                                                      
+    FROM Tracket_Master_Course c
+                                                                                                                                                                                                                             
+    WHERE CAST(c.CourseID AS NVARCHAR(100)) = @Id 
+                                                                                                                                                                                                           
+       OR c.Guid = TRY_CAST(@Id AS UNIQUEIDENTIFIER);
+                                                                                                                                                                                                        
+
+                                                                                                                                                                                                                                                             
+    SELECT Skill 
+                                                                                                                                                                                                                                            
+    FROM Tracket_Master_CourseSkills 
+                                                                                                                                                                                                                        
+    WHERE CAST(CourseID AS NVARCHAR(100)) = @Id 
+                                                                                                                                                                                                             
+      AND IsDeleted = 0;
+                                                                                                                                                                                                                                     
+
+                                                                                                                                                                                                                                                             
+    SELECT Requirement 
+                                                                                                                                                                                                                                      
+    FROM Tracket_Master_CourseRequirements 
+                                                                                                                                                                                                                  
+    WHERE CAST(CourseID AS NVARCHAR(100)) = @Id 
+                                                                                                                                                                                                             
+      AND IsDeleted = 0;
+                                                                                                                                                                                                                                     
+
+                                                                                                                                                                                                                                                             
+    SELECT 
+                                                                                                                                                                                                                                                  
+        Name, 
+                                                                                                                                                                                                                                               
+        Rating, 
+                                                                                                                                                                                                                                             
+        Text, 
+                                                                                                                                                                                                                                               
+        Date 
+                                                                                                                                                                                                                                                
+    FROM Tracket_Master_CourseReviews 
+                                                                                                                                                                                                                       
+    WHERE CAST(CourseID AS NVARCHAR(100)) = @Id 
+                                                                                                                                                                                                             
+      AND IsDeleted = 0;
+                                                                                                                                                                                                                                     
+
+                                                                                                                                                                                                                                                             
+    SELECT 
+                                                                                                                                                                                                                                                  
+        Question, 
+                                                                                                                                                                                                                                           
+        Answer, 
+                                                                                                                                                                                                                                             
+        [User], 
+                                                                                                                                                                                                                                             
+        Date 
+                                                                                                                                                                                                                                                
+    FROM Tracket_Master_CourseQA 
+                                                                                                                                                                                                                            
+    WHERE CAST(CourseID AS NVARCHAR(100)) = @Id 
+                                                                                                                                                                                                             
+      AND IsDeleted = 0;
+                                                                                                                                                                                                                                     
+
+                                                                                                                                                                                                                                                             
+END                                                                                                                                                                                                                                                            
