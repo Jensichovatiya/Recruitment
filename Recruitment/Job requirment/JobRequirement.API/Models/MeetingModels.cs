@@ -1,0 +1,87 @@
+using Newtonsoft.Json;
+using System.Text.Json.Serialization;
+
+namespace JobRequirement.API.Models
+{
+    public class MeetingRequest
+    {
+        [JsonProperty("meetingId")]
+        [JsonPropertyName("meetingId")]
+        public long MeetingId { get; set; }
+        [JsonProperty("title")]
+        [JsonPropertyName("title")]
+        public string Title { get; set; }
+        [JsonProperty("meetingDate")]
+        [JsonPropertyName("meetingDate")]
+        public DateTime MeetingDate { get; set; }
+        [JsonProperty("startTime")]
+        [JsonPropertyName("startTime")]
+        public string StartTime { get; set; }
+        [JsonProperty("endTime")]
+        [JsonPropertyName("endTime")]
+        public string EndTime { get; set; }
+        [JsonProperty("isAllDay")]
+        [JsonPropertyName("isAllDay")]
+        public bool? IsAllDay { get; set; }
+        [JsonProperty("isMultiDay")]
+        [JsonPropertyName("isMultiDay")]
+        public bool? IsMultiDay { get; set; }
+        [JsonProperty("repeatPattern")]
+        [JsonPropertyName("repeatPattern")]
+        public string RepeatPattern { get; set; }
+        [JsonProperty("attendees")]
+        [JsonPropertyName("attendees")]
+        public string Attendees { get; set; }
+        [JsonProperty("meetingLink")]
+        [JsonPropertyName("meetingLink")]
+        public string MeetingLink { get; set; }
+        [JsonProperty("candidateId")]
+        [JsonPropertyName("candidateId")]
+        public long? CandidateId { get; set; }
+        [JsonProperty("jobId")]
+        [JsonPropertyName("jobId")]
+        public long? JobId { get; set; }
+        [JsonProperty("description")]
+        [JsonPropertyName("description")]
+        public string Description { get; set; }
+        [JsonProperty("userActionBy")]
+        [JsonPropertyName("userActionBy")]
+        public string UserActionBy { get; set; }
+    }
+
+    public class MeetingResponse
+    {
+        public long MeetingId { get; set; }
+        public string Title { get; set; }
+        public DateTime MeetingDate { get; set; }
+        public string StartTime { get; set; }
+        public string EndTime { get; set; }
+        public bool? IsAllDay { get; set; }
+        public bool? IsMultiDay { get; set; }
+        public string RepeatPattern { get; set; }
+        public string Attendees { get; set; }
+        public string MeetingLink { get; set; }
+        public long? CandidateId { get; set; }
+        public long? JobId { get; set; }
+        public string Description { get; set; }
+        public bool? IsDeleted { get; set; }
+        public string CreatedBy { get; set; }
+        public DateTime? CreatedDate { get; set; }
+        public string UpdatedBy { get; set; }
+        public DateTime? UpdatedDate { get; set; }
+        public string CreatedFrom { get; set; }
+        public string UpdatedFrom { get; set; }
+        public int ResultStatus { get; set; }
+        public string ResultMessage { get; set; }
+    }
+
+    public class MeetingLookupsDto
+    {
+        [JsonProperty("repeatTypes")]
+        public List<LookupItemDto> RepeatTypes { get; set; }
+        [JsonProperty("candidates")]
+        public List<LookupItemDto> Candidates { get; set; }
+        [JsonProperty("jobPositions")]
+        public List<LookupItemDto> JobPositions { get; set; }
+    }
+}
