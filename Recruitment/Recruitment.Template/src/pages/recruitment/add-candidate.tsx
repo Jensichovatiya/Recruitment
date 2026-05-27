@@ -80,6 +80,7 @@ export default function AddCandidatePage() {
   const navigate = useNavigate()
   const isEdit = !!id
   const [loading, setLoading] = useState(isEdit)
+  const [candidateIntId, setCandidateIntId] = useState<number>(0)
 
   const [form, setForm] = useState({
     firstName: '', lastName: '',
@@ -111,6 +112,7 @@ export default function AddCandidatePage() {
       const res = await candidateService.getById(id!)
       if (res.success && res.data) {
         const d = res.data
+        setCandidateIntId(d.candidateId || 0)
         setForm({
           firstName: d.firstName || '',
           lastName: d.lastName || '',
@@ -189,7 +191,7 @@ export default function AddCandidatePage() {
     try {
       const payload = {
         ...form,
-        candidateId: isEdit ? parseInt(id!) : 0,
+        candidateId: isEdit ? candidateIntId : 0,
         expectedSalary: form.expectedSalary ? parseFloat(form.expectedSalary.replace(/[^0-9.]/g, '')) : null,
         currentSalary: form.currentSalary ? parseFloat(form.currentSalary.replace(/[^0-9.]/g, '')) : null,
         skills: form.skills.join(','),

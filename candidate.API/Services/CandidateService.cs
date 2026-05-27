@@ -81,6 +81,7 @@ namespace candidate.API.Services
                     { "Skills", profile.Skills ?? (object)DBNull.Value },
                     { "Languages", profile.Languages ?? (object)DBNull.Value },
                     { "ResumeMetadata", profile.ResumeMetadata ?? (object)DBNull.Value },
+                    { "ResumeUrl", profile.ResumeUrl ?? (object)DBNull.Value },
                     { "UpdatedBy", "Candidate" }
                 };
 

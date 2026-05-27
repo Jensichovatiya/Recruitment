@@ -46,6 +46,7 @@ namespace candidate.API.Models
         public int Progress { get; set; }
         public string? Course { get; set; }
         public string? ResumeMetadata { get; set; }
+        public string? ResumeUrl { get; set; }
         public DateTime CreatedDate { get; set; }
     }
 }

@@ -243,7 +243,6 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
       document.head.appendChild(script)
     })
   }
-
   const handleDownloadPDF = async () => {
     if (!candidate) return
 
@@ -252,75 +251,64 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
     const esc = (s: string) => (s || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]!))
 
     const expSection = candidate.experience && candidate.experience.length > 0
-      ? `<section>
-          <h3>Work Experience</h3>
+      ? `
+          <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #3b82f6; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 4px; margin: 18px 0 8px;">Work Experience</h3>
           ${candidate.experience.map(exp => {
             const fromYear = exp.fromDate ? new Date(exp.fromDate).getFullYear() : '—'
             const toYear = exp.isCurrent ? 'Present' : (exp.toDate ? new Date(exp.toDate).getFullYear() : '—')
             return `
-              <div class="item">
-                <div class="row">
+              <div style="margin-bottom: 12px; font-size: 12px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
                   <strong>${esc(exp.jobTitle)}</strong>
-                  <span class="when">${fromYear} – ${toYear}</span>
+                  <span style="font-size: 11px; color: #6b7280; font-weight: normal;">${fromYear} – ${toYear}</span>
                 </div>
                 <div style="color: #3b82f6; font-size: 11px; margin-bottom: 2px; font-weight: 500;">${esc(exp.company)}</div>
-                ${exp.description ? `<p>${esc(exp.description)}</p>` : ''}
+                ${exp.description ? `<p style="margin: 4px 0; font-size: 12px; color: #4b5563;">${esc(exp.description)}</p>` : ''}
               </div>
             `
           }).join('')}
-        </section>`
+        `
       : ''
 
     const eduSection = candidate.educationList && candidate.educationList.length > 0
-      ? `<section>
-          <h3>Education</h3>
+      ? `
+          <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #3b82f6; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 4px; margin: 18px 0 8px;">Education</h3>
           ${candidate.educationList.map(edu => {
             const startYear = edu.startDate ? new Date(edu.startDate).getFullYear() : '—'
             const endYear = edu.isCurrentlyStudying ? 'Present' : (edu.endDate ? new Date(edu.endDate).getFullYear() : '—')
             return `
-              <div class="item">
-                <div class="row">
+              <div style="margin-bottom: 12px; font-size: 12px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
                   <strong>${esc(edu.degree)}${edu.fieldOfStudy ? ' in ' + esc(edu.fieldOfStudy) : ''}</strong>
-                  <span class="when">${startYear} – ${endYear}</span>
+                  <span style="font-size: 11px; color: #6b7280; font-weight: normal;">${startYear} – ${endYear}</span>
                 </div>
                 <div style="color: #3b82f6; font-size: 11px; margin-bottom: 2px; font-weight: 500;">${esc(edu.institutionName)}</div>
-                ${edu.grade ? `<p style="font-size: 10px; color: #4b5563;">Grade: ${esc(edu.grade)}</p>` : ''}
+                ${edu.grade ? `<p style="font-size: 10px; color: #4b5563; margin: 4px 0;">Grade: ${esc(edu.grade)}</p>` : ''}
               </div>
             `
           }).join('')}
-         </section>`
+         `
       : ''
 
     const aboutSection = candidate.aboutInfo
-      ? `<section>
-          <h3>About</h3>
-          <p>${esc(candidate.aboutInfo)}</p>
-         </section>`
+      ? `
+          <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #3b82f6; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 4px; margin: 18px 0 8px;">About</h3>
+          <p style="margin: 4px 0; font-size: 12px; color: #4b5563;">${esc(candidate.aboutInfo)}</p>
+         `
       : ''
 
-    const html = `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>${esc(fullName)} — Resume</title>
-<style>
-  body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:32px auto;padding:24px;color:#1f2937;line-height:1.5}
-  h1{font-size:24px;margin:0 0 4px;color:#3b82f6}
-  h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#3b82f6;border-bottom:1px solid #3b82f640;padding-bottom:4px;margin:18px 0 8px}
-  .head{text-align:center;margin-bottom:8px}
-  .subtitle{font-size:12px;color:#4b5563}
-  .contact{font-size:11px;color:#6b7280;margin-top:4px}
-  .item{margin-bottom:12px;font-size:12px}
-  .row{display:flex;justify-content:space-between;gap:12px}
-  .when{font-size:11px;color:#6b7280;font-weight:normal}
-  p{margin:4px 0;font-size:12px}
-</style></head><body>
-<div class="head">
-  <h1>${esc(fullName)}</h1>
-  <div class="subtitle">${esc(candidate.currentJobTitle || 'Candidate')}</div>
-  <div class="contact">${esc(contact)}</div>
-</div>
-${aboutSection}
-${expSection}
-${eduSection}
-</body></html>`
+    const html = `
+      <div style="font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #1f2937; line-height: 1.5; background-color: white;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <h1 style="font-size: 26px; margin: 0 0 6px; color: #3b82f6; font-weight: 700;">${esc(fullName)}</h1>
+          <div style="font-size: 13px; color: #4b5563; font-weight: 500;">${esc(candidate.currentJobTitle || 'Candidate')}</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 6px;">${esc(contact)}</div>
+        </div>
+        ${aboutSection}
+        ${expSection}
+        ${eduSection}
+      </div>
+    `
 
     try {
       toast.loading('Generating PDF...', { id: 'pdf-toast' })
@@ -336,15 +324,17 @@ ${eduSection}
       container.style.position = 'absolute'
       container.style.left = '-9999px'
       container.style.top = '-9999px'
+      container.style.width = '794px' // Standard A4 width at 96 DPI
+      container.style.backgroundColor = 'white'
       container.innerHTML = html
       document.body.appendChild(container)
 
       const opt = {
-        margin:       [0.4, 0.4, 0.4, 0.4],
+        margin:       [10, 10, 10, 10],
         filename:     `${candidate.firstName}-${candidate.lastName}-resume.pdf`.toLowerCase().replace(/\s+/g, '-'),
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true, logging: false },
-        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        html2canvas:  { scale: 2, useCORS: true, logging: false, letterRendering: true },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
       }
 
       await html2pdf().from(container).set(opt).save()
@@ -355,7 +345,6 @@ ${eduSection}
       toast.error('Failed to generate PDF. Please try again.', { id: 'pdf-toast' })
     }
   }
-
   const currentIdx = PIPELINE_STAGES.indexOf(candidate.currentStage?.toLowerCase() || 'applied')
   const nextStage = PIPELINE_STAGES[currentIdx + 1] || null
 

@@ -159,7 +159,7 @@ export default function CandidateProfilePage() {
 
   const handleSaveProfile = () => {
     const payload = {
-      candidateId: parseInt(candidateId),
+      candidateId: parseInt(candidateId) || 0,
       username: profile.username,
       firstName: profile.firstName,
       lastName: profile.lastName,
@@ -198,7 +198,7 @@ export default function CandidateProfilePage() {
   const handleSaveExperience = (e: Experience) => {
     const payload = {
       experienceId: expDialog.editing ? parseInt(expDialog.editing.id) : 0,
-      candidateId: parseInt(candidateId),
+      candidateId: parseInt(candidateId) || 0,
       role: e.role,
       company: e.company,
       fromDate: e.from,
@@ -241,7 +241,7 @@ export default function CandidateProfilePage() {
   const handleSaveEducation = (d: Education) => {
     const payload = {
       educationId: eduDialog.editing ? parseInt(eduDialog.editing.id) : 0,
-      candidateId: parseInt(candidateId),
+      candidateId: parseInt(candidateId) || 0,
       degree: d.degree,
       school: d.school,
       field: d.field,
@@ -288,7 +288,7 @@ export default function CandidateProfilePage() {
   const handleSaveProject = (p: Project) => {
     const payload = {
       projectId: projDialog.editing ? parseInt(projDialog.editing.id) : 0,
-      candidateId: parseInt(candidateId),
+      candidateId: parseInt(candidateId) || 0,
       title: p.title,
       tech: p.tech,
       link: p.link,
@@ -333,7 +333,7 @@ export default function CandidateProfilePage() {
     fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/AddSkill`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ candidateId: parseInt(candidateId), skillName: v })
+      body: JSON.stringify({ candidateId: parseInt(candidateId) || 0, skillName: v })
     })
       .then(res => res.json())
       .then(resData => {
@@ -355,7 +355,7 @@ export default function CandidateProfilePage() {
     fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/DeleteSkill`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ candidateId: parseInt(candidateId), skillName: s })
+      body: JSON.stringify({ candidateId: parseInt(candidateId) || 0, skillName: s })
     })
       .then(res => res.json())
       .then(resData => {
@@ -382,7 +382,7 @@ export default function CandidateProfilePage() {
     fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/AddLanguage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ candidateId: parseInt(candidateId), languageName: v })
+      body: JSON.stringify({ candidateId: parseInt(candidateId) || 0, languageName: v })
     })
       .then(res => res.json())
       .then(resData => {
@@ -404,7 +404,7 @@ export default function CandidateProfilePage() {
     fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/DeleteLanguage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ candidateId: parseInt(candidateId), languageName: l })
+      body: JSON.stringify({ candidateId: parseInt(candidateId) || 0, languageName: l })
     })
       .then(res => res.json())
       .then(resData => {

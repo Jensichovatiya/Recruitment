@@ -102,7 +102,7 @@ export default function CourseLearnPage() {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          candidateId: parseInt(candidateId),
+          candidateId: parseInt(candidateId) || 0,
           courseId: parseInt(id || '0'),
           progress: newProgress,
           completedLessons: JSON.stringify(Array.from(nextCompleted))

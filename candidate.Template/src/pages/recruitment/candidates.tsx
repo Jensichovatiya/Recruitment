@@ -175,7 +175,7 @@ function DetailsTab({ c, onSwitchTab }: { c: Candidate; onSwitchTab: (tab: strin
 }
 
 function ResumeTab({ c }: { c: Candidate }) {
-  const experiences = Array.isArray(c.experience) ? c.experience : [];
+  const experiences = Array.isArray(c.experience) ? c.experience : ((c as any).experienceList || []);
   const educations = (c as any).educationList || [];
 
   const loadScript = (src: string): Promise<void> => {
@@ -198,79 +198,68 @@ function ResumeTab({ c }: { c: Candidate }) {
     const esc = (s: string) => (s || '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]!))
 
     const expSection = experiences && experiences.length > 0
-      ? `<section>
-          <h3>Work Experience</h3>
+      ? `
+          <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #3b82f6; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 4px; margin: 18px 0 8px;">Work Experience</h3>
           ${experiences.map((exp: any) => {
             const fromYear = exp.fromDate ? new Date(exp.fromDate).getFullYear() : '—'
             const toYear = exp.isCurrent ? 'Present' : (exp.toDate ? new Date(exp.toDate).getFullYear() : '—')
             return `
-              <div class="item">
-                <div class="row">
+              <div style="margin-bottom: 12px; font-size: 12px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
                   <strong>${esc(exp.jobTitle)}</strong>
-                  <span class="when">${fromYear} – ${toYear}</span>
+                  <span style="font-size: 11px; color: #6b7280; font-weight: normal;">${fromYear} – ${toYear}</span>
                 </div>
                 <div style="color: #3b82f6; font-size: 11px; margin-bottom: 2px; font-weight: 500;">${esc(exp.company)}</div>
-                ${exp.description ? `<p>${esc(exp.description)}</p>` : ''}
+                ${exp.description ? `<p style="margin: 4px 0; font-size: 12px; color: #4b5563;">${esc(exp.description)}</p>` : ''}
               </div>
             `
           }).join('')}
-        </section>`
+        `
       : ''
 
     const eduSection = educations && educations.length > 0
-      ? `<section>
-          <h3>Education</h3>
+      ? `
+          <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #3b82f6; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 4px; margin: 18px 0 8px;">Education</h3>
           ${educations.map((edu: any) => {
             const startYear = edu.startDate ? new Date(edu.startDate).getFullYear() : '—'
             const endYear = edu.isCurrentlyStudying ? 'Present' : (edu.endDate ? new Date(edu.endDate).getFullYear() : '—')
             return `
-              <div class="item">
-                <div class="row">
+              <div style="margin-bottom: 12px; font-size: 12px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px;">
                   <strong>${esc(edu.degree)}${edu.fieldOfStudy ? ' in ' + esc(edu.fieldOfStudy) : ''}</strong>
-                  <span class="when">${startYear} – ${endYear}</span>
+                  <span style="font-size: 11px; color: #6b7280; font-weight: normal;">${startYear} – ${endYear}</span>
                 </div>
                 <div style="color: #3b82f6; font-size: 11px; margin-bottom: 2px; font-weight: 500;">${esc(edu.institutionName)}</div>
-                ${edu.grade ? `<p style="font-size: 10px; color: #4b5563;">Grade: ${esc(edu.grade)}</p>` : ''}
+                ${edu.grade ? `<p style="font-size: 10px; color: #4b5563; margin: 4px 0;">Grade: ${esc(edu.grade)}</p>` : ''}
               </div>
             `
           }).join('')}
-         </section>`
+         `
       : ''
 
     const aboutSection = c.origin || c.currentJobTitle || c.experience
-      ? `<section>
-          <h3>About</h3>
-          <p>
+      ? `
+          <h3 style="font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #3b82f6; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding-bottom: 4px; margin: 18px 0 8px;">About</h3>
+          <p style="margin: 4px 0; font-size: 12px; color: #4b5563;">
             ${c.origin ? `Located in ${esc(c.origin)}. ` : ''}
             ${c.currentJobTitle ? `${esc(c.currentJobTitle)} with expertise in building modern products. ` : ''}
             ${c.experience && typeof c.experience === 'string' ? `Has ${esc(c.experience)} of experience. ` : ''}
           </p>
-         </section>`
+         `
       : ''
 
-    const html = `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>${esc(fullName)} — Resume</title>
-<style>
-  body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:32px auto;padding:24px;color:#1f2937;line-height:1.5}
-  h1{font-size:24px;margin:0 0 4px;color:#3b82f6}
-  h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#3b82f6;border-bottom:1px solid #3b82f640;padding-bottom:4px;margin:18px 0 8px}
-  .head{text-align:center;margin-bottom:8px}
-  .subtitle{font-size:12px;color:#4b5563}
-  .contact{font-size:11px;color:#6b7280;margin-top:4px}
-  .item{margin-bottom:12px;font-size:12px}
-  .row{display:flex;justify-content:space-between;gap:12px}
-  .when{font-size:11px;color:#6b7280;font-weight:normal}
-  p{margin:4px 0;font-size:12px}
-</style></head><body>
-<div class="head">
-  <h1>${esc(fullName)}</h1>
-  <div class="subtitle">${esc(c.currentJobTitle || 'Candidate')}</div>
-  <div class="contact">${esc(contact)}</div>
-</div>
-${aboutSection}
-${expSection}
-${eduSection}
-</body></html>`
+    const html = `
+      <div style="font-family: system-ui, -apple-system, sans-serif; padding: 32px; color: #1f2937; line-height: 1.5; background-color: white;">
+        <div style="text-align: center; margin-bottom: 20px;">
+          <h1 style="font-size: 26px; margin: 0 0 6px; color: #3b82f6; font-weight: 700;">${esc(fullName)}</h1>
+          <div style="font-size: 13px; color: #4b5563; font-weight: 500;">${esc(c.currentJobTitle || 'Candidate')}</div>
+          <div style="font-size: 11px; color: #6b7280; margin-top: 6px;">${esc(contact)}</div>
+        </div>
+        ${aboutSection}
+        ${expSection}
+        ${eduSection}
+      </div>
+    `
 
     try {
       toast.loading('Generating PDF...', { id: 'pdf-toast' })
@@ -286,15 +275,17 @@ ${eduSection}
       container.style.position = 'absolute'
       container.style.left = '-9999px'
       container.style.top = '-9999px'
+      container.style.width = '794px' // Standard A4 width at 96 DPI
+      container.style.backgroundColor = 'white'
       container.innerHTML = html
       document.body.appendChild(container)
 
       const opt = {
-        margin:       [0.4, 0.4, 0.4, 0.4],
+        margin:       [10, 10, 10, 10],
         filename:     `${c.name.split(' ').join('-')}-resume.pdf`.toLowerCase().replace(/\s+/g, '-'),
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true, logging: false },
-        jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        html2canvas:  { scale: 2, useCORS: true, logging: false, letterRendering: true },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
       }
 
       await html2pdf().from(container).set(opt).save()
@@ -753,6 +744,7 @@ export default function CandidatesPage() {
           stage: apiItem.currentStage || 'applied',
           score: apiItem.rating ? apiItem.rating * 20 : 0,
           experience: apiItem.totalExperience || '0 years',
+          experienceList: apiItem.experience || [],
           appliedFor: apiItem.appliedFor || 'General Application',
           source: apiItem.source || apiItem.sourceId || 'Unknown',
           location: apiItem.locationName || apiItem.location || 'Not Specified',
@@ -778,6 +770,7 @@ export default function CandidatesPage() {
           stage: apiItem.currentStage || 'applied',
           score: apiItem.rating ? apiItem.rating * 20 : 0,
           experience: apiItem.totalExperience || '0 years',
+          experienceList: apiItem.experience || [],
           appliedFor: apiItem.appliedFor || 'General Application',
           source: apiItem.source || apiItem.sourceId || 'Unknown',
           location: apiItem.locationName || apiItem.location || 'Not Specified',

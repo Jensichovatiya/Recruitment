@@ -147,6 +147,30 @@ export default function NewEmployeePage() {
     }
   }, [id])
 
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id)
+          }
+        })
+      },
+      {
+        root: null,
+        rootMargin: '-15% 0px -65% 0px',
+        threshold: 0
+      }
+    )
+
+    NAV_ITEMS.forEach(({ id }) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+
+    return () => observer.disconnect()
+  }, [lookups, form.experiences, form.educations])
+
   const fetchLookups = async () => {
     try {
       const res = await employeeService.getLookups()

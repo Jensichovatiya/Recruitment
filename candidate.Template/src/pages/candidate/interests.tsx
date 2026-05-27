@@ -102,7 +102,7 @@ export default function CandidateInterestsPage() {
 
   const saveInterests = (overrides: any = {}) => {
     const payload = {
-      candidateId: parseInt(candidateId),
+      candidateId: parseInt(candidateId) || 0,
       openToWork,
       noticePeriod,
       availableFrom: availableFrom ? availableFrom.toISOString().split('T')[0] : null,

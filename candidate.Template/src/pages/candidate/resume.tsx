@@ -285,8 +285,12 @@ export default function CandidateResumePage() {
   }
 
   const handleDownload = async () => {
-    const html = renderResumeHtml(profile, { ...prefs, summary: effectiveSummary })
-    
+    const previewEl = document.getElementById('resume-preview-content')
+    if (!previewEl) {
+      toast.error('Preview element not found')
+      return
+    }
+
     try {
       toast.loading('Generating PDF...', { id: 'pdf-toast' })
       await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js')
@@ -297,23 +301,15 @@ export default function CandidateResumePage() {
         throw new Error('html2pdf library not loaded')
       }
 
-      const container = document.createElement('div')
-      container.style.position = 'absolute'
-      container.style.left = '-9999px'
-      container.style.top = '-9999px'
-      container.innerHTML = html
-      document.body.appendChild(container)
-
       const opt = {
-        margin:       [0.4, 0.4, 0.4, 0.4],
+        margin:       [0.3, 0.3, 0.3, 0.3],
         filename:     `${profile.firstName}-${profile.lastName}-resume.pdf`.toLowerCase().replace(/\s+/g, '-'),
         image:        { type: 'jpeg', quality: 0.98 },
         html2canvas:  { scale: 2, useCORS: true, logging: false },
         jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
       }
 
-      await html2pdf().from(container).set(opt).save()
-      document.body.removeChild(container)
+      await html2pdf().from(previewEl).set(opt).save()
       toast.success('Resume downloaded as PDF', { id: 'pdf-toast' })
     } catch (err) {
       console.error(err)
@@ -322,11 +318,67 @@ export default function CandidateResumePage() {
   }
 
   const handlePrint = () => {
-    const html = renderResumeHtml(profile, { ...prefs, summary: effectiveSummary })
-    const w = window.open('', '_blank', 'width=820,height=1000')
-    if (!w) { toast.error('Pop-up blocked — allow pop-ups to print'); return }
-    w.document.write(html); w.document.close()
-    w.onload = () => { w.focus(); w.print() }
+    const previewEl = document.getElementById('resume-preview-content')
+    if (!previewEl) {
+      toast.error('Preview element not found')
+      return
+    }
+
+    const w = window.open('', '_blank', 'width=850,height=1100')
+    if (!w) {
+      toast.error('Pop-up blocked — allow pop-ups to print')
+      return
+    }
+
+    // Get all style and link tags from main document to preserve Tailwind/styling
+    const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+      .map(el => el.outerHTML)
+      .join('\n')
+
+    w.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <title>${profile.firstName} ${profile.lastName} — Resume</title>
+          ${styles}
+          <style>
+            /* Ensure background colors and colors print properly */
+            * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            body {
+              background-color: white !important;
+            }
+            @media print {
+              @page {
+                size: A4;
+                margin: 15mm;
+              }
+              body {
+                margin: 0;
+                padding: 0;
+              }
+            }
+          </style>
+        </head>
+        <body class="bg-white">
+          <div style="width: 210mm; min-height: 297mm; margin: 0 auto; background: white;">
+            ${previewEl.innerHTML}
+          </div>
+          <script>
+            window.addEventListener('DOMContentLoaded', () => {
+              setTimeout(() => {
+                window.focus();
+                window.print();
+              }, 500);
+            });
+          </script>
+        </body>
+      </html>
+    `)
+    w.document.close()
   }
 
   return (
@@ -870,35 +922,41 @@ function TemplateMockup({ id, accent }: { id: string; accent: string }) {
 function ResumePreview(props: {
   template: TemplateId; accent: string; profile: CandidateProfile; summary: string; hidden: string[]
 }) {
-  switch (props.template) {
-    case 'executive-blue':       return <ExecutiveBlueTemplate {...props} />
-    case 'modern-sidebar':       return <ModernSidebarTemplate {...props} />
-    case 'classic-typographic':  return <ClassicTypographicTemplate {...props} />
-    case 'minimalist-mono':      return <MinimalistMonoTemplate {...props} />
-    case 'minimalist-dark':      return <MinimalistDarkTemplate {...props} />
-    case 'bold-graphic':         return <BoldGraphicTemplate {...props} />
-    case 'bold-red':             return <BoldGraphicTemplate {...props} accent="#dc2626" />
-    case 'chronological':        return <ChronologicalTemplate {...props} />
-    case 'corporate-navy':       return <CorporateNavyTemplate {...props} />
-    case 'photo-sidebar':        return <PhotoSidebarTemplate {...props} />
-    case 'banner-modern':        return <BannerModernTemplate {...props} />
-    case 'tech-banner':          return <TechBannerTemplate {...props} />
-    case 'harvard-classic':      return <HarvardClassicTemplate {...props} />
-    case 'elegant-serif':        return <ElegantSerifTemplate {...props} />
-    case 'academic':             return <AcademicTemplate {...props} />
-    case 'swiss-minimal':        return <SwissMinimalTemplate {...props} />
-    case 'whitespace-pro':       return <WhitespaceProTemplate {...props} />
-    case 'career-path':          return <CareerPathTemplate {...props} />
-    case 'bauhaus':              return <BauhausTemplate {...props} />
-    case 'color-block':          return <ColorBlockTemplate {...props} />
-    case 'gradient-hero':        return <GradientHeroTemplate {...props} />
-    case 'card-style':           return <CardStyleTemplate {...props} />
-    case 'magazine':             return <MagazineTemplate {...props} />
-    case 'developer-dark':       return <DeveloperDarkTemplate {...props} />
-    case 'tech-stack':           return <TechStackTemplate {...props} />
-    case 'avatar-card':          return <AvatarCardTemplate {...props} />
-    default:                     return <ExecutiveBlueTemplate {...props} />
-  }
+  return (
+    <div id="resume-preview-content" className="w-full bg-white select-text text-foreground">
+      {(() => {
+        switch (props.template) {
+          case 'executive-blue':       return <ExecutiveBlueTemplate {...props} />
+          case 'modern-sidebar':       return <ModernSidebarTemplate {...props} />
+          case 'classic-typographic':  return <ClassicTypographicTemplate {...props} />
+          case 'minimalist-mono':      return <MinimalistMonoTemplate {...props} />
+          case 'minimalist-dark':      return <MinimalistDarkTemplate {...props} />
+          case 'bold-graphic':         return <BoldGraphicTemplate {...props} />
+          case 'bold-red':             return <BoldGraphicTemplate {...props} accent="#dc2626" />
+          case 'chronological':        return <ChronologicalTemplate {...props} />
+          case 'corporate-navy':       return <CorporateNavyTemplate {...props} />
+          case 'photo-sidebar':        return <PhotoSidebarTemplate {...props} />
+          case 'banner-modern':        return <BannerModernTemplate {...props} />
+          case 'tech-banner':          return <TechBannerTemplate {...props} />
+          case 'harvard-classic':      return <HarvardClassicTemplate {...props} />
+          case 'elegant-serif':        return <ElegantSerifTemplate {...props} />
+          case 'academic':             return <AcademicTemplate {...props} />
+          case 'swiss-minimal':        return <SwissMinimalTemplate {...props} />
+          case 'whitespace-pro':       return <WhitespaceProTemplate {...props} />
+          case 'career-path':          return <CareerPathTemplate {...props} />
+          case 'bauhaus':              return <BauhausTemplate {...props} />
+          case 'color-block':          return <ColorBlockTemplate {...props} />
+          case 'gradient-hero':        return <GradientHeroTemplate {...props} />
+          case 'card-style':           return <CardStyleTemplate {...props} />
+          case 'magazine':             return <MagazineTemplate {...props} />
+          case 'developer-dark':       return <DeveloperDarkTemplate {...props} />
+          case 'tech-stack':           return <TechStackTemplate {...props} />
+          case 'avatar-card':          return <AvatarCardTemplate {...props} />
+          default:                     return <ExecutiveBlueTemplate {...props} />
+        }
+      })()}
+    </div>
+  )
 }
 
 type TemplateProps = {

@@ -189,7 +189,7 @@ export default function CandidateSettingsPage() {
     const lastName = names.slice(1).join(' ') || '';
 
     const payload = {
-      candidateId: parseInt(candidateId),
+      candidateId: parseInt(candidateId) || 0,
       username: account.username,
       firstName,
       lastName,
