@@ -1,0 +1,23 @@
+@echo off
+echo Starting all Tutor Portal APIs and UIs...
+
+echo Starting Candidate API...
+start cmd /k "cd candidate.API && dotnet run"
+
+echo Starting Tutor API...
+start cmd /k "cd tutor.API && dotnet run"
+
+echo Starting Recruitment API...
+start cmd /k "cd "Recruitment\Job requirment\JobRequirement.API" && dotnet run"
+
+echo Starting Candidate UI...
+start cmd /k "cd candidate.Template && npm run dev"
+
+echo Starting Tutor UI...
+start cmd /k "cd tutor.Template && npm run dev"
+
+echo Starting Recruitment UI...
+start cmd /k "cd Recruitment\Recruitment.Template && npm run dev"
+
+echo All services are starting up in separate windows! You can close those windows when you want to stop them.
+pause

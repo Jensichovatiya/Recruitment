@@ -1,0 +1,231 @@
+###############################################################################
+# MONOREPO .gitignore
+# Projects: candidate.API | tutor.API | JobRequirement.API
+#           candidate.Template | tutor.Template (Vite + React + TS)
+###############################################################################
+
+
+# =============================================================================
+# SECRETS & ENVIRONMENT — NEVER commit these
+# =============================================================================
+
+# .NET appsettings with real DB connection strings, JWT secrets, Razorpay keys
+appsettings.Development.json
+appsettings.Production.json
+appsettings.Staging.json
+
+# Vite frontend environment files with API URLs and keys
+.env
+.env.local
+.env.*.local
+.env.development.local
+.env.production.local
+.env.staging.local
+
+# Keep example env files (safe templates — no real values)
+!.env.example
+!.env.template
+
+
+# =============================================================================
+# .NET / ASP.NET CORE
+# =============================================================================
+
+# Build output
+bin/
+obj/
+
+# Visual Studio solution user files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+
+# Visual Studio Code (project-level, not workspace prefs)
+# .vscode/ — kept (shared launch/task configs are useful for team)
+
+# NuGet packages (always restored via dotnet restore)
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+project.fragment.lock.json
+
+# Rider IDE
+.idea/
+*.DotSettings.user
+
+# MSBuild / Roslyn
+*.cache
+*.received.txt  
+GeneratedFiles/
+
+# Test results
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+coverage-report/
+
+# Publish output
+publish/
+PublishOutput/
+
+# Entity Framework migrations (if using EF — keep Migrations/ source, not snapshots)
+# Uncomment if needed:
+# **/Migrations/*.Designer.cs
+
+# Runtime config
+launchSettings.json
+
+# Swagger export (auto-generated — not needed in source control)
+swagger.json
+
+
+# =============================================================================
+# NODE.JS / NPM / VITE
+# =============================================================================
+
+# Dependencies — always reinstalled via npm install
+node_modules/
+
+# Vite build output
+dist/
+dist-ssr/
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# ESLint cache
+.eslintcache
+
+# Vite cache
+.vite/
+
+# Parcel (if used)
+.parcel-cache/
+
+# npm / yarn / pnpm lock files — keep package-lock.json and yarn.lock
+# but ignore pnpm lockfile if you're not using pnpm
+# pnpm-lock.yaml
+
+# Storybook (if added later)
+storybook-static/
+
+# Next.js / CRA (not used here but future-safe)
+.next/
+.nuxt/
+out/
+
+
+# =============================================================================
+# TEMP / DEBUG / LOG FILES AT ROOT LEVEL
+# =============================================================================
+
+# Output text files (debug/analysis dumps)
+output.txt
+sp_output.txt
+sp_getbyid_output.txt
+usp_get_output.txt
+usp_output.txt
+temp_sp.txt
+test_log.js
+modify.js
+
+# Loose TSX/JS scratch files placed at root (not in a project)
+tutor-portal-layout.tsx
+tutor-profile.tsx
+tutors.tsx
+
+
+# =============================================================================
+# SQL FILES — excluded from git (no SQL code should be pushed)
+# This covers all .sql files across the entire repo.
+# If you ever need to version-control a specific SQL file, use:
+#   git add -f path/to/file.sql
+# =============================================================================
+
+# Exclude ALL SQL files everywhere in the repo
+*.sql
+
+
+# =============================================================================
+# RECRUITMENT SUBPROJECT
+# =============================================================================
+
+Recruitment/sp_output.txt
+Recruitment/Job\ requirment/sp.txt
+Recruitment/Job\ requirment/.vs/
+Recruitment/.svn/
+
+
+# =============================================================================
+# IDE & EDITOR FILES
+# =============================================================================
+
+# Visual Studio Code workspace settings (keep shared configs)
+# .vscode/settings.json  — uncomment to exclude personal settings
+.vscode/*.code-workspace
+
+# JetBrains Rider / IntelliJ
+.idea/
+*.iml
+
+# Vim / Emacs swap files
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+**/.DS_Store
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+
+# =============================================================================
+# CERTIFICATES / KEYS / TOKENS
+# =============================================================================
+
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+*.cer
+
+
+# =============================================================================
+# MISCELLANEOUS
+# =============================================================================
+
+# Claude / AI tool directories (internal workspace files)
+.claude/
+artifacts/
+
+# Pipeline manager (empty directory — nothing to track)
+pipeline-manager/
+
+# Antigravity IDE brain directory
+.gemini/
+
+# Updated UI folder (loose files — include only if intentional)
+# "updated ui"/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS temp
+*.tmp
+*.temp
