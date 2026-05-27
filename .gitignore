@@ -1,0 +1,94 @@
+# ====================================================================
+# Git Ignore Configuration for Tutor & Candidate Project
+# ====================================================================
+
+# --------------------------------------------------------------------
+# Operating System Files
+# --------------------------------------------------------------------
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# --------------------------------------------------------------------
+# IDE & Code Editors (VS Code, Visual Studio, etc.)
+# --------------------------------------------------------------------
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.patch
+*.diff
+
+# --------------------------------------------------------------------
+# SVN Metadata (Found in Recruitment/)
+# --------------------------------------------------------------------
+.svn/
+
+# --------------------------------------------------------------------
+# .NET / C# Build Artifacts (candidate.API, tutor.API)
+# --------------------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+appsettings.Development.json
+# If you want to keep appsettings.Development.json in source control but ignore local secrets,
+# you can comment out the line above.
+
+# --------------------------------------------------------------------
+# Node / Frontend Build Artifacts & Packages (Vite Templates)
+# --------------------------------------------------------------------
+node_modules/
+dist/
+build/
+.claude/
+
+# Local env files (highly critical to avoid pushing secrets)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env.local
+
+# --------------------------------------------------------------------
+# User Uploads / Media (e.g., Image Upload Folders)
+# --------------------------------------------------------------------
+[Uu]pload/
+[Uu]ploads/
+**/[Uu]pload/
+**/[Uu]ploads/
+**/[Ii]mage-upload/
+**/[Ii]mage-uploads/
+**/[Ww]wwroot/[Uu]ploads/
+**/[Ww]wwroot/[Uu]pload/
+
+# Specific app wwwroot folder containing static uploads/files
+**/[Jj]ob[Rr]equirement.API/[Ww]wwroot/
+**/[Jj]ob [Rr]equirment/[Jj]ob[Rr]equirement.API/[Ww]wwroot/
+
+# --------------------------------------------------------------------
+# Diagnostic, Temporary, & Log Files (Scratch/unusual code/outputs)
+# --------------------------------------------------------------------
+# Specific dump and output files in this repo
+output.txt
+sp.txt
+sp_addedit.txt
+sp_getbyid_output.txt
+sp_output.txt
+test_log.js
+
+# General temporary files
+*.log
+*.tmp
+*.temp
+
+# --------------------------------------------------------------------
+# SQL Database Scripts (Excluded by user request)
+# --------------------------------------------------------------------
+*.sql

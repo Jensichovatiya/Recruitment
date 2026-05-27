@@ -1,0 +1,10 @@
+{
+  "ExpandedNodes": [
+    "",
+    "\\JobRequirement.API",
+    "\\JobRequirement.API\\Controllers",
+    "\\JobRequirement.API\\Services"
+  ],
+  "SelectedNode": "\\JobRequirement.API\\Services\\DepartmentService.cs",
+  "PreviewInSolutionExplorer": false
+}
