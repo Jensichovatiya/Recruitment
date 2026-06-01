@@ -72,9 +72,21 @@ namespace JobRequirement.API.Services
                                     { "stageId", stageId },
                                     { "stageName", sRow.Table.Columns.Contains("StageName") ? sRow["StageName"]?.ToString() : "" },
                                     { "orderNo", sRow.Table.Columns.Contains("OrderNo") ? Convert.ToInt32(sRow["OrderNo"]) : 0 },
-                                    { "colorCode", sRow.Table.Columns.Contains("colorCode") ? sRow["colorCode"]?.ToString() : 
-                                                   (sRow.Table.Columns.Contains("ColorCode") ? sRow["ColorCode"]?.ToString() : 
+                                    { "colorCode", sRow.Table.Columns.Contains("colorCode") ? sRow["colorCode"]?.ToString() :
+                                                   (sRow.Table.Columns.Contains("ColorCode") ? sRow["ColorCode"]?.ToString() :
                                                    (sRow.Table.Columns.Contains("color") ? sRow["color"]?.ToString() : "#6b7280")) },
+                                    { "slaHours", sRow.Table.Columns.Contains("SlaHours") && sRow["SlaHours"] != DBNull.Value ? Convert.ToInt32(sRow["SlaHours"]) : 0 },
+                                    { "autoRejectDays", sRow.Table.Columns.Contains("AutoRejectDays") && sRow["AutoRejectDays"] != DBNull.Value ? Convert.ToInt32(sRow["AutoRejectDays"]) : 0 },
+                                    { "requireQuiz", sRow.Table.Columns.Contains("RequireQuiz") && sRow["RequireQuiz"] != DBNull.Value && Convert.ToBoolean(sRow["RequireQuiz"]) },
+                                    { "quizId", sRow.Table.Columns.Contains("QuizId") ? sRow["QuizId"]?.ToString() : null },
+                                    { "requireInterview", sRow.Table.Columns.Contains("RequireInterview") && sRow["RequireInterview"] != DBNull.Value && Convert.ToBoolean(sRow["RequireInterview"]) },
+                                    { "interviewType", sRow.Table.Columns.Contains("InterviewType") ? sRow["InterviewType"]?.ToString() : null },
+                                    { "requireApproval", sRow.Table.Columns.Contains("RequireApproval") && sRow["RequireApproval"] != DBNull.Value && Convert.ToBoolean(sRow["RequireApproval"]) },
+                                    { "approver", sRow.Table.Columns.Contains("Approver") ? sRow["Approver"]?.ToString() : null },
+                                    { "autoEmail", sRow.Table.Columns.Contains("AutoEmail") && sRow["AutoEmail"] != DBNull.Value && Convert.ToBoolean(sRow["AutoEmail"]) },
+                                    { "emailTemplate", sRow.Table.Columns.Contains("EmailTemplate") ? sRow["EmailTemplate"]?.ToString() : null },
+                                    { "avgTimeInStage", sRow.Table.Columns.Contains("avgTimeInStage") && sRow["avgTimeInStage"] != DBNull.Value ? Convert.ToDouble(sRow["avgTimeInStage"]) :
+                                                        (sRow.Table.Columns.Contains("AvgTimeInStage") && sRow["AvgTimeInStage"] != DBNull.Value ? Convert.ToDouble(sRow["AvgTimeInStage"]) : 0.0) },
                                     { "candidateCount", 0 }
                                 };
 
@@ -95,7 +107,9 @@ namespace JobRequirement.API.Services
                                             { "firstName", cRow.Table.Columns.Contains("FirstName") ? cRow["FirstName"]?.ToString() : "" },
                                             { "lastName", cRow.Table.Columns.Contains("LastName") ? cRow["LastName"]?.ToString() : "" },
                                             { "email", cRow.Table.Columns.Contains("Email") ? cRow["Email"]?.ToString() : "" },
-                                            { "rating", cRow.Table.Columns.Contains("Rating") ? Convert.ToInt32(cRow["Rating"]) : 0 }
+                                            { "rating", cRow.Table.Columns.Contains("Rating") ? Convert.ToInt32(cRow["Rating"]) : 0 },
+                                            { "daysInStage", cRow.Table.Columns.Contains("daysInStage") ? Convert.ToInt32(cRow["daysInStage"]) : (cRow.Table.Columns.Contains("DaysInStage") ? Convert.ToInt32(cRow["DaysInStage"]) : 0) },
+                                            { "appliedFor", cRow.Table.Columns.Contains("appliedFor") ? cRow["appliedFor"]?.ToString() : (cRow.Table.Columns.Contains("AppliedFor") ? cRow["AppliedFor"]?.ToString() : "") }
                                         });
                                     }
                                 }
@@ -130,16 +144,16 @@ namespace JobRequirement.API.Services
             {
                 string query = $"EXEC USP_SeedJobData @JobId={jobId}";
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
-                
+
                 if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
                 {
                     var row = ds.Tables[0].Rows[0];
                     int statusCode = Convert.ToInt32(row["ResultStatus"]);
                     string message = row["ResultMessage"]?.ToString() ?? "";
-                    
+
                     return new ApiResponseModel<string> { Success = statusCode == 200, Message = message, StatusCode = statusCode };
                 }
-                
+
                 return new ApiResponseModel<string> { Success = false, Message = "No response from database", StatusCode = 500 };
             }
             catch (Exception ex)
@@ -153,16 +167,16 @@ namespace JobRequirement.API.Services
             {
                 string query = "EXEC USP_SeedCandidates";
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
-                
+
                 if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
                 {
                     var row = ds.Tables[0].Rows[0];
                     int statusCode = Convert.ToInt32(row["ResultStatus"]);
                     string message = row["ResultMessage"]?.ToString() ?? "";
-                    
+
                     return new ApiResponseModel<string> { Success = statusCode == 200, Message = message, StatusCode = statusCode };
                 }
-                
+
                 return new ApiResponseModel<string> { Success = false, Message = "No response from database", StatusCode = 500 };
             }
             catch (Exception ex)
@@ -192,7 +206,7 @@ namespace JobRequirement.API.Services
                 if (statusCode == 200 && ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
                 {
                     details = DataRowToObject.CreateItemFromRow<PipelineResponse>(ds.Tables[1].Rows[0]);
-                    
+
                     // Table 2: Stages
                     if (ds.Tables.Count > 2)
                     {
@@ -261,7 +275,7 @@ namespace JobRequirement.API.Services
                 if ((statusCode == 200 || statusCode == 201) && ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
                 {
                     var details = DataRowToObject.CreateItemFromRow<PipelineResponse>(ds.Tables[1].Rows[0]);
-                    
+
                     // Table 2: Stages
                     if (ds.Tables.Count > 2)
                     {
@@ -383,13 +397,13 @@ namespace JobRequirement.API.Services
                 if (statusCode == 200 && ds.Tables.Count > 1)
                 {
                     lookups.Stages = DataRowToObject.CreateListFromTable<PipelineStageDto>(ds.Tables[1]);
-                    
+
                     if (ds.Tables.Count > 2)
                         lookups.Quizzes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]);
-                    
+
                     if (ds.Tables.Count > 3)
                         lookups.InterviewTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]);
-                    
+
                     if (ds.Tables.Count > 4)
                         lookups.ApproverRoles = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[4]);
                 }

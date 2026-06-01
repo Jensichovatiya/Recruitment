@@ -15,7 +15,6 @@ export interface JobListItem {
   postedDate: string;
   priority: string;
   hiringManager: string;
-  isBoosted?: boolean;
 }
 
 const jobService = {
@@ -34,13 +33,38 @@ const jobService = {
     return response.data;
   },
 
-  getTimeline: async (jobId: string | number): Promise<ApiResponse<any[]>> => {
-    const response = await apiClient.get<ApiResponse<any[]>>(`Job/GetJobTimeline/${jobId}`);
+  getTimeline: async (jobId: string | number, pageNumber: number = 1, pageSize: number = 5): Promise<ApiResponse<any[]>> => {
+    const response = await apiClient.get<ApiResponse<any[]>>(`Job/GetJobTimeline/${jobId}?pageNumber=${pageNumber}&pageSize=${pageSize}`);
     return response.data;
   },
 
   getHiringTeam: async (jobId: string | number): Promise<ApiResponse<any[]>> => {
     const response = await apiClient.get<ApiResponse<any[]>>(`Job/GetJobHiringTeam/${jobId}`);
+    return response.data;
+  },
+
+  removeHiringTeamMember: async (jobId: string | number, memberId: string | number): Promise<ApiResponse<any>> => {
+    const response = await apiClient.delete<ApiResponse<any>>(`Job/${jobId}/hiring-team/${memberId}`);
+    return response.data;
+  },
+
+  getNotes: async (jobId: string | number): Promise<ApiResponse<any[]>> => {
+    const response = await apiClient.get<ApiResponse<any[]>>(`Job/${jobId}/notes`);
+    return response.data;
+  },
+
+  addNote: async (jobId: string | number, noteText: string): Promise<ApiResponse<any>> => {
+    const response = await apiClient.post<ApiResponse<any>>(`Job/${jobId}/notes`, { noteText });
+    return response.data;
+  },
+
+  deleteNote: async (jobId: string | number, noteId: string | number): Promise<ApiResponse<any>> => {
+    const response = await apiClient.delete<ApiResponse<any>>(`Job/${jobId}/notes/${noteId}`);
+    return response.data;
+  },
+
+  saveHiringTeam: async (data: { jobId: number; employeeIds: number[]; userActionBy: string }): Promise<ApiResponse<any>> => {
+    const response = await apiClient.post<ApiResponse<any>>('Job/hiring-team', data);
     return response.data;
   },
 
@@ -76,11 +100,6 @@ const jobService = {
 
   getScreeningQuestions: async (jobId: string | number): Promise<ApiResponse<string[]>> => {
     const response = await apiClient.get<ApiResponse<string[]>>(`Job/GetScreeningQuestions/${jobId}`);
-    return response.data;
-  },
-
-  getBoostPackages: async (): Promise<ApiResponse<any[]>> => {
-    const response = await apiClient.get<ApiResponse<any[]>>('Job/boost-packages');
     return response.data;
   }
 };

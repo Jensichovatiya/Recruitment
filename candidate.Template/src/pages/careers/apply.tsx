@@ -10,21 +10,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FileUpload } from '@/components/ui/file-upload'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
-  Briefcase, ArrowLeft, CheckCircle2, MapPin, Clock, Loader2,
+  Briefcase, ArrowLeft, CheckCircle2, MapPin, Clock,
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { candidateService } from '@/operation/api/candidateService'
 import jobService from '@/operation/api/jobService'
-import { useDynamicCandidateId } from '@/hooks/use-dynamic-candidate'
 
 export default function ApplyPage() {
   const { id } = useParams()
-  const candidateId = useDynamicCandidateId()
 
   const [submitted, setSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [profileLoading, setProfileLoading] = useState(false)
   const [fields, setFields] = useState<any[]>([])
   const [dynamicForm, setDynamicForm] = useState<any>({})
   const [job, setJob] = useState<any>(null)
@@ -34,58 +31,6 @@ export default function ApplyPage() {
     linkedin: '', portfolio: '', coverLetter: '', noticePeriod: '',
     expectedSalary: '', howHeard: '', termsAccepted: false,
   })
-
-  // Check if actually logged in as a candidate (to prevent recruiter or random pre-fill)
-  const isCandidate = () => {
-    try {
-      const auth = JSON.parse(window.localStorage.getItem('auth') || '{}')
-      return auth?.role === 'Candidate' || auth?.roleType === 'Candidate' || auth?.role?.toLowerCase() === 'candidate'
-    } catch {
-      return false
-    }
-  }
-
-  // Pre-fill form with candidate profile data (same pattern as checkout.tsx)
-  useEffect(() => {
-    if (!candidateId || !isCandidate()) return
-    setProfileLoading(true)
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetProfile?candidateId=${candidateId}`)
-      .then(res => res.json())
-      .then(res => {
-        if (res.success && res.data) {
-          const p = res.data
-          setForm(prev => ({
-            ...prev,
-            firstName:      p.firstName      || '',
-            lastName:       p.lastName       || '',
-            email:          p.email          || '',
-            phone:          p.phone          || '',
-            location:       p.location       || '',
-            linkedin:       p.linkedIn       || '',
-            portfolio:      p.portfolioUrl   || '',
-            noticePeriod:   p.noticePeriod   ? String(p.noticePeriod) : '',
-            expectedSalary: p.expectedSalary ? String(p.expectedSalary) : '',
-          }))
-          // Also pre-fill dynamic form fields by matching field names
-          setDynamicForm((prev: any) => ({
-            ...prev,
-            firstName:      p.firstName      || prev.firstName      || '',
-            first_name:     p.firstName      || prev.first_name     || '',
-            lastName:       p.lastName       || prev.lastName       || '',
-            last_name:      p.lastName       || prev.last_name      || '',
-            email:          p.email          || prev.email          || '',
-            phone:          p.phone          || prev.phone          || '',
-            location:       p.location       || prev.location       || '',
-            linkedin:       p.linkedIn       || prev.linkedin       || '',
-            portfolio:      p.portfolioUrl   || prev.portfolio      || '',
-          }))
-        } else {
-          toast.error('Could not load profile data')
-        }
-      })
-      .catch(() => toast.error('Could not load profile data'))
-      .finally(() => setProfileLoading(false))
-  }, [candidateId])
 
   useEffect(() => {
     if (!id) return
@@ -100,16 +45,12 @@ export default function ApplyPage() {
         if (res.success && res.data) {
           const formData = JSON.parse(res.data)
           setFields(formData.fields || [])
-          // Initialize dynamic form state without overwriting existing data
-          setDynamicForm((prev: any) => {
-            const nextForm = { ...prev }
-            formData.fields.forEach((f: any) => {
-              if (nextForm[f.name] === undefined) {
-                nextForm[f.name] = ''
-              }
-            })
-            return nextForm
+          // Initialize dynamic form state
+          const initialForm: any = {}
+          formData.fields.forEach((f: any) => {
+            initialForm[f.name] = ''
           })
+          setDynamicForm(initialForm)
         }
       })
       .catch(err => console.error('Error fetching form:', err))
@@ -228,14 +169,7 @@ export default function ApplyPage() {
           </CardContent>
         </Card>
 
-        <h1 className="text-xl font-bold mb-6">
-          Application Form
-          {profileLoading && (
-            <span className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" /> Loading your profile...
-            </span>
-          )}
-        </h1>
+        <h1 className="text-xl font-bold mb-6">Application Form</h1>
 
         <div className="space-y-6">
           {/* Personal Info (Dynamic from API) */}

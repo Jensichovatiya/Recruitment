@@ -2,6 +2,7 @@ using tutor.API.Helper;
 using Microsoft.Extensions.Caching.Memory;
 using tutor.API.Interface;
 using tutor.API.Services;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -78,6 +79,17 @@ if (app.Environment.IsDevelopment())
 
 app.UseCors("AllowAll");
 
+
+var uploadsDir = Path.Combine(builder.Environment.ContentRootPath, "wwwroot", "uploads");
+if (!Directory.Exists(uploadsDir))
+{
+    Directory.CreateDirectory(uploadsDir);
+}
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsDir),
+    RequestPath = "/uploads"
+});
 
 // app.UseHttpsRedirection();
 

@@ -16,6 +16,7 @@ namespace JobRequirement.API.Interface
         Task<ApiResponseModel<List<CandidatesDashboardDto>>> GetCandidatesDashboard(string search);
         Task<ApiResponseModel<bool>> MoveCandidateStage(MoveStageRequest request);
         Task<ApiResponseModel<bool>> AddCandidateNote(AddNoteRequest request);
-        Task<ApiResponseModel<List<ActivityTimelineDto>>> GetActivityTimeline(string id);
+        Task<ApiResponseModel<bool>> UpdateCandidateRating(UpdateRatingRequest request);
+        Task<ApiResponseModel<List<UnifiedTimelineDto>>> GetActivityTimeline(string id);
     }
 }

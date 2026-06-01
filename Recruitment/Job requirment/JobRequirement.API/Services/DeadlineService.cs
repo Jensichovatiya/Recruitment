@@ -177,19 +177,12 @@ namespace JobRequirement.API.Services
 
                 var lookups = new DeadlineLookupsDto();
 
-                if (statusCode == 200 && ds.Tables.Count > 1)
+                if (statusCode == 200)
                 {
-                    lookups.RepeatTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[1]);
-                    
-                    if (ds.Tables.Count > 2)
-                    {
-                        lookups.RelatedToOptions = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]);
-                    }
-                    
-                    if (ds.Tables.Count > 3)
-                    {
-                        lookups.Candidates = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]);
-                    }
+                    if (ds.Tables.Count > 1) lookups.RepeatTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[1]);
+                    if (ds.Tables.Count > 2) lookups.RelatedToOptions = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]);
+                    if (ds.Tables.Count > 3) lookups.Candidates = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]);
+                    if (ds.Tables.Count > 4) lookups.JobPositions = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[4]);
                 }
 
                 return new ApiResponseModel<DeadlineLookupsDto>

@@ -10,7 +10,7 @@ function mapSettings(raw: any): CareerSiteSettingsDto {
     about: raw.about || raw.companyDescription || raw.CompanyDescription || '',
     email: raw.email || raw.companyEmail || raw.CompanyEmail || '',
     phone: raw.phone || raw.companyPhone || raw.CompanyPhone || '',
-    website: raw.website || raw.customDomain || raw.CustomDomain || '',
+    website: raw.website || '',
     address: raw.address || raw.companyAddress || raw.CompanyAddress || '',
 
     primaryColor: raw.primaryColor || raw.PrimaryColor || '#0f766e',
@@ -97,13 +97,7 @@ const careerSiteService = {
   },
 
   updateSettings: async (settings: CareerSiteSettingsDto): Promise<ApiResponse<boolean>> => {
-    // Map string values back to IDs for the backend model
-    const payload = {
-      ...settings,
-      customDomain: settings.website, // Backend model uses CustomDomain for website URL
-      headerLayout: settings.headerLayout === 'centered' ? 2 : 1
-    };
-    const response = await apiClient.post<ApiResponse<boolean>>('CareerSite/update-settings', payload);
+    const response = await apiClient.post<ApiResponse<boolean>>('CareerSite/update-settings', settings);
     return response.data;
   },
 

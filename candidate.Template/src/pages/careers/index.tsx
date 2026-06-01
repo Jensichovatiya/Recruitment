@@ -5,11 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Briefcase, MapPin, Search,
   Users, Globe, Mail,
-  Sparkles, CheckCircle2, Info
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Badge } from '@/components/ui/badge'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { loadCareerConfig, CareerSiteConfig } from '@/lib/career-site-config'
 import { cn } from '@/lib/utils'
 
@@ -70,45 +67,16 @@ export default function CareersPage() {
             setConfig(mapSettings(res.data.settings))
           }
           if (res.data.jobs) {
-            // Mock Candidate Preferences for matching logic
-            const myRoles = ['developer', 'engineer', 'manager', 'designer', 'analyst', 'react', 'node']
-            const myLocation = 'remote'
-
-            const mappedJobs = res.data.jobs.map((j: any, i: number) => {
-              let score = 40;
-              let reasons = [];
-              const titleLower = (j.position || '').toLowerCase();
-              const locLower = (j.location || '').toLowerCase();
-              
-              if (myRoles.some(r => titleLower.includes(r))) {
-                score += 35;
-                reasons.push('✓ Preferred Role Match');
-              }
-              if (locLower.includes(myLocation) || locLower.includes('any')) {
-                score += 15;
-                reasons.push('✓ Remote Preference Match');
-              }
-              if (i % 2 === 0) {
-                score += 10;
-                reasons.push('✓ Experience Match');
-              }
-              
-              const finalScore = Math.min(score, 100);
-
-              return {
-                id: j.id,
-                title: j.position || 'No Title',
-                dept: j.department || 'General',
-                location: j.location || 'Remote',
-                type: j.type || 'Full Time',
-                salary: j.salaryRange || 'Not Disclosed',
-                posted: 'Recently',
-                applicants: 0,
-                isBoosted: i % 3 === 0, // Mock boosted
-                matchScore: finalScore,
-                matchReasons: reasons
-              }
-            })
+            const mappedJobs = res.data.jobs.map((j: any) => ({
+              id: j.id,
+              title: j.position || 'No Title',
+              dept: j.department || 'General',
+              location: j.location || 'Remote',
+              type: j.type || 'Full Time',
+              salary: j.salaryRange || 'Not Disclosed',
+              posted: 'Recently',
+              applicants: 0
+            }))
             setJobs(mappedJobs)
           }
         }
@@ -121,29 +89,12 @@ export default function CareersPage() {
   const departments = useMemo(() => [...new Set(jobs.map((j) => j.dept))], [jobs])
   const locations = useMemo(() => [...new Set(jobs.map((j) => j.location))], [jobs])
 
-  const filtered = useMemo(() => {
-    let list = jobs.filter((j) => {
-      if (search && !j.title.toLowerCase().includes(search.toLowerCase())) return false
-      if (deptFilter !== 'all' && j.dept !== deptFilter) return false
-      if (locFilter !== 'all' && j.location !== locFilter) return false
-      return true
-    })
-
-    // Sort: Boosted + Match >= 60 first, then Normal Match >= 60, then the rest
-    list.sort((a, b) => {
-      const aBoostMatch = a.isBoosted && a.matchScore >= 60 ? 1 : 0
-      const bBoostMatch = b.isBoosted && b.matchScore >= 60 ? 1 : 0
-      if (aBoostMatch !== bBoostMatch) return bBoostMatch - aBoostMatch
-      
-      const aMatch = a.matchScore >= 60 ? 1 : 0
-      const bMatch = b.matchScore >= 60 ? 1 : 0
-      if (aMatch !== bMatch) return bMatch - aMatch
-
-      return b.matchScore - a.matchScore
-    })
-
-    return list
-  }, [search, deptFilter, locFilter, jobs])
+  const filtered = useMemo(() => jobs.filter((j) => {
+    if (search && !j.title.toLowerCase().includes(search.toLowerCase())) return false
+    if (deptFilter !== 'all' && j.dept !== deptFilter) return false
+    if (locFilter !== 'all' && j.location !== locFilter) return false
+    return true
+  }), [search, deptFilter, locFilter, jobs])
 
 
   return (
@@ -197,10 +148,7 @@ export default function CareersPage() {
       {/* ── Filters + Job list ── */}
       <div className="max-w-5xl mx-auto px-6 py-6 space-y-5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h3 className="text-lg font-bold">{filtered.length} Job Opportunity</h3>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1"><Sparkles className="h-3 w-3 text-amber-500"/> Recommended jobs are boosted and matched to your profile.</p>
-          </div>
+          <h3 className="text-lg font-bold">{filtered.length} Job Opportunity</h3>
           <div className="flex items-center gap-2 flex-wrap">
             {config.showDeptFilter && (
               <Select value={deptFilter} onValueChange={setDeptFilter}>
@@ -240,31 +188,8 @@ export default function CareersPage() {
               </tr></thead>
               <tbody>
                 {filtered.map((j) => (
-                  <tr key={j.id} className={cn("border-b last:border-0", j.isBoosted && j.matchScore >= 60 ? "bg-amber-50/30" : "")} style={{ borderColor: `${config.textColor}10` }}>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <Link to={`/careers/jobs/${j.id}`} className="text-sm font-medium hover:underline">{j.title}</Link>
-                        {j.isBoosted && j.matchScore >= 60 && (
-                          <Badge className="bg-amber-500 hover:bg-amber-600 text-[10px] h-4 px-1 flex items-center gap-1 shadow-none rounded-sm border-0 text-white"><Sparkles className="h-2.5 w-2.5"/> Boosted</Badge>
-                        )}
-                        {j.matchScore >= 60 && (
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Badge variant="outline" className="text-[10px] h-4 px-1 text-green-600 border-green-200 bg-green-50 flex items-center gap-1 cursor-help rounded-sm"><CheckCircle2 className="h-2.5 w-2.5"/> {j.matchScore}% Match</Badge>
-                              </TooltipTrigger>
-                              <TooltipContent side="right" className="p-2.5 max-w-xs">
-                                <p className="font-semibold text-xs mb-1.5">Why this matches?</p>
-                                <div className="text-[10px] space-y-1">
-                                  {j.matchReasons.map((r: string, idx: number) => <p key={idx} className="text-green-700 font-medium">{r}</p>)}
-                                </div>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        )}
-                      </div>
-                      {config.showSalary && <p className="text-[10px]" style={{ color: `${config.textColor}60` }}>{j.salary}</p>}
-                    </td>
+                  <tr key={j.id} className="border-b last:border-0" style={{ borderColor: `${config.textColor}10` }}>
+                    <td className="px-4 py-3"><Link to={`/careers/jobs/${j.id}`} className="text-sm font-medium hover:underline">{j.title}</Link>{config.showSalary && <p className="text-[10px]" style={{ color: `${config.textColor}60` }}>{j.salary}</p>}</td>
                     <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: `${primary}15`, color: primary }}>{j.dept}</span></td>
                     <td className="px-4 py-3 text-xs" style={{ color: `${config.textColor}70` }}>{j.location}</td>
                     <td className="px-4 py-3"><span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: `${config.textColor}08` }}>{j.type}</span></td>
@@ -283,30 +208,8 @@ export default function CareersPage() {
         {config.jobListLayout === 'cards' && (
           <div className="grid gap-3 sm:grid-cols-2">
             {filtered.map((j) => (
-              <div key={j.id} className={cn("rounded-lg border p-4", j.isBoosted && j.matchScore >= 60 ? "bg-amber-50/20 border-amber-200" : "")} style={!(j.isBoosted && j.matchScore >= 60) ? { borderColor: `${config.textColor}15` } : undefined}>
-                <div className="flex items-start justify-between gap-2">
-                  <Link to={`/careers/jobs/${j.id}`} className="text-sm font-semibold hover:underline flex-1">{j.title}</Link>
-                  {j.isBoosted && j.matchScore >= 60 && (
-                    <Badge className="bg-amber-500 hover:bg-amber-600 text-[10px] h-4 px-1 shadow-none rounded-sm border-0 text-white"><Sparkles className="h-2.5 w-2.5 mr-1"/> Boosted</Badge>
-                  )}
-                </div>
-                {j.matchScore >= 60 && (
-                  <div className="mt-1.5">
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Badge variant="outline" className="text-[10px] h-4 px-1 text-green-600 border-green-200 bg-green-50 flex items-center w-fit cursor-help rounded-sm"><CheckCircle2 className="h-2.5 w-2.5 mr-1"/> {j.matchScore}% Match</Badge>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom" className="p-2.5 max-w-xs">
-                          <p className="font-semibold text-xs mb-1.5">Why this matches?</p>
-                          <div className="text-[10px] space-y-1">
-                            {j.matchReasons.map((r: string, idx: number) => <p key={idx} className="text-green-700 font-medium">{r}</p>)}
-                          </div>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
-                )}
+              <div key={j.id} className="rounded-lg border p-4" style={{ borderColor: `${config.textColor}15` }}>
+                <Link to={`/careers/jobs/${j.id}`} className="text-sm font-semibold hover:underline">{j.title}</Link>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ backgroundColor: `${primary}15`, color: primary }}>{j.dept}</span>
                   <span className="text-[10px]" style={{ color: `${config.textColor}60` }}>{j.location}</span>
@@ -325,29 +228,9 @@ export default function CareersPage() {
         {config.jobListLayout === 'compact' && (
           <div className="space-y-2">
             {filtered.map((j) => (
-              <div key={j.id} className={cn("flex items-center gap-4 rounded-lg border px-4 py-3", j.isBoosted && j.matchScore >= 60 ? "bg-amber-50/20 border-amber-200" : "")} style={!(j.isBoosted && j.matchScore >= 60) ? { borderColor: `${config.textColor}15` } : undefined}>
+              <div key={j.id} className="flex items-center gap-4 rounded-lg border px-4 py-3" style={{ borderColor: `${config.textColor}15` }}>
                 <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <Link to={`/careers/jobs/${j.id}`} className="text-sm font-medium hover:underline">{j.title}</Link>
-                    {j.isBoosted && j.matchScore >= 60 && (
-                      <Badge className="bg-amber-500 hover:bg-amber-600 text-[10px] h-4 px-1 shadow-none rounded-sm border-0 text-white"><Sparkles className="h-2.5 w-2.5 mr-1"/> Boosted</Badge>
-                    )}
-                    {j.matchScore >= 60 && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Badge variant="outline" className="text-[10px] h-4 px-1 text-green-600 border-green-200 bg-green-50 cursor-help rounded-sm"><CheckCircle2 className="h-2.5 w-2.5 mr-1"/> {j.matchScore}% Match</Badge>
-                          </TooltipTrigger>
-                          <TooltipContent side="right" className="p-2.5 max-w-xs">
-                            <p className="font-semibold text-xs mb-1.5">Why this matches?</p>
-                            <div className="text-[10px] space-y-1">
-                              {j.matchReasons.map((r: string, idx: number) => <p key={idx} className="text-green-700 font-medium">{r}</p>)}
-                            </div>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
-                  </div>
+                  <Link to={`/careers/jobs/${j.id}`} className="text-sm font-medium hover:underline">{j.title}</Link>
                   <p className="text-[10px]" style={{ color: `${config.textColor}60` }}>{j.dept} · {j.location} · {j.type}{config.showSalary ? ` · ${j.salary}` : ''}</p>
                 </div>
                 <Link to={`/careers/jobs/${j.id}`}><button className="text-xs font-medium px-3 py-1.5 rounded-md shrink-0" style={config.applyBtnStyle === 'filled' ? { backgroundColor: primary, color: '#fff' } : { border: `1px solid ${primary}`, color: primary }}>{config.applyBtnText}</button></Link>

@@ -14,6 +14,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { type FormFieldDef } from '@/components/ui/form-builder'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import formBuilderService from '@/Recruitment.API/master/formBuilderService'
+import { TimelineFeed } from '@/components/ui/timeline-feed'
 
 
 import {
@@ -42,7 +43,7 @@ interface Candidate {
   email: string
 }
 
-const PIPELINE_STAGES = ['New Applied', 'Shortlisted', 'Screening', 'Design Challenge', 'Interview', 'Tests', 'Hired']
+const PIPELINE_STAGES = ['New Applied', 'Shortlisted', 'Screening', 'Design Challenge', 'Interview', 'Tests', 'Offer', 'Hired']
 const STAGE_COLORS: Record<string, string> = {
   'New Applied': 'bg-blue-500',
   'Shortlisted': 'bg-pink-500',
@@ -50,6 +51,7 @@ const STAGE_COLORS: Record<string, string> = {
   'Design Challenge': 'bg-purple-500',
   'Interview': 'bg-cyan-500',
   'Tests': 'bg-orange-500',
+  'Offer': 'bg-teal-500',
   'Hired': 'bg-emerald-500',
 }
 
@@ -75,6 +77,16 @@ function CandidatesTab({ data = DEFAULT_ARRAY, stages = DEFAULT_ARRAY, onStageCh
   const [selectedFullData, setSelectedFullData] = useState<any>(null)
   const [isDetailsLoading, setIsDetailsLoading] = useState(false)
   const [isUpdatingStage, setIsUpdatingStage] = useState(false)
+  
+  const [offerModalOpen, setOfferModalOpen] = useState(false)
+  const [pendingOfferStage, setPendingOfferStage] = useState<{ candidateId: string; stageId: string } | null>(null)
+  const [offerForm, setOfferForm] = useState({
+    salaryPackage: '',
+    joiningDate: '',
+    expirationDate: '',
+    clientName: ''
+  })
+  const [isSubmittingOffer, setIsSubmittingOffer] = useState(false)
 
   const currentStages = useMemo(() => {
     const defaultStages = stages.length > 0 ? stages.map(s => s.stageName || s.name) : PIPELINE_STAGES;
@@ -157,6 +169,14 @@ function CandidatesTab({ data = DEFAULT_ARRAY, stages = DEFAULT_ARRAY, onStageCh
 
     if (!newStageId) return
 
+    const isOffer = (stageObj.stageName || stageObj.name)?.toLowerCase() === 'offer'
+    if (isOffer) {
+      setPendingOfferStage({ candidateId: candidateId, stageId: String(newStageId) })
+      setOfferForm({ salaryPackage: '', joiningDate: '', expirationDate: '', clientName: '' })
+      setOfferModalOpen(true)
+      return
+    }
+
     try {
       const candidate = data.find(c => String(c.candidateId || c.id) === candidateId)
       const res = await candidateService.moveStage({
@@ -174,6 +194,55 @@ function CandidatesTab({ data = DEFAULT_ARRAY, stages = DEFAULT_ARRAY, onStageCh
       }
     } catch (error) {
       toast.error('An error occurred while updating stage');
+    }
+  }
+
+  const submitOffer = async () => {
+    if (!pendingOfferStage) return
+    setIsSubmittingOffer(true)
+    try {
+      // Import offerService inline if needed, or assume it's imported (we will add import at top)
+      const candidate = data.find(c => String(c.candidateId || c.id) === pendingOfferStage.candidateId)
+      
+      // 1. Move the stage first
+      const stageRes = await candidateService.moveStage({
+        candidateId: parseInt(pendingOfferStage.candidateId),
+        stageId: parseInt(pendingOfferStage.stageId),
+        rating: candidate?.rating || 0,
+        notes: 'Moved to Offer stage',
+        processedBy: 'Admin'
+      })
+      
+      if (stageRes.success) {
+        // 2. Save the Offer using dynamically imported service to avoid top-level import issues here if not added
+        const offerModule = await import('@/operation/api/offerService')
+        const offerRes = await offerModule.offerService.save({
+          candidateId: parseInt(pendingOfferStage.candidateId),
+          salaryPackage: offerForm.salaryPackage,
+          joiningDate: offerForm.joiningDate || undefined,
+          expirationDate: offerForm.expirationDate || undefined,
+          clientName: offerForm.clientName,
+          status: 'Sent',
+          processedBy: 'Admin'
+        })
+        
+        if (offerRes.success) {
+          toast.success('Offer created and stage updated')
+          setOfferModalOpen(false)
+          if (onStageChange) onStageChange()
+          if (viewedId === pendingOfferStage.candidateId) {
+            fetchFullCandidate(viewedId)
+          }
+        } else {
+          toast.error(offerRes.message || 'Failed to create offer details')
+        }
+      } else {
+        toast.error(stageRes.message || 'Failed to move to Offer stage')
+      }
+    } catch (error) {
+      toast.error('Error submitting offer')
+    } finally {
+      setIsSubmittingOffer(false)
     }
   }
 
@@ -333,6 +402,16 @@ function CandidatesTab({ data = DEFAULT_ARRAY, stages = DEFAULT_ARRAY, onStageCh
                             disabled={isUpdatingStage}
                             value={String(selectedFullData?.stageId || stages.find(s => s.stageName === selectedFullData?.stageName)?.stageId || '')}
                             onValueChange={async (newStageId) => {
+                              const sObj = stages.find(s => String(s.stageId || s.id) === newStageId)
+                              const isOffer = (sObj?.stageName || sObj?.name)?.toLowerCase() === 'offer'
+                              
+                              if (isOffer) {
+                                setPendingOfferStage({ candidateId: viewedId!, stageId: newStageId })
+                                setOfferForm({ salaryPackage: '', joiningDate: '', expirationDate: '', clientName: '' })
+                                setOfferModalOpen(true)
+                                return
+                              }
+
                               setIsUpdatingStage(true);
                               try {
                                 const res = await candidateService.moveStage({
@@ -441,6 +520,61 @@ function CandidatesTab({ data = DEFAULT_ARRAY, stages = DEFAULT_ARRAY, onStageCh
               </ScrollArea>
             </>
           )}
+        </SheetContent>
+      </Sheet>
+
+      {/* Offer Modal */}
+      <Sheet open={offerModalOpen} onOpenChange={setOfferModalOpen}>
+        <SheetContent side="right" className="w-[400px] sm:max-w-[400px]">
+          <div className="flex flex-col h-full">
+            <div className="py-4 border-b">
+              <h3 className="text-lg font-bold">Create Offer</h3>
+              <p className="text-sm text-muted-foreground mt-1">Enter the offer details to send to the candidate.</p>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto py-6 space-y-4">
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold">Salary Package</Label>
+                <Input 
+                  placeholder="e.g. $120,000/year" 
+                  value={offerForm.salaryPackage}
+                  onChange={e => setOfferForm({...offerForm, salaryPackage: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold">Client Name (Optional)</Label>
+                <Input 
+                  placeholder="e.g. Acme Corp" 
+                  value={offerForm.clientName}
+                  onChange={e => setOfferForm({...offerForm, clientName: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold">Joining Date</Label>
+                <Input 
+                  type="date"
+                  value={offerForm.joiningDate}
+                  onChange={e => setOfferForm({...offerForm, joiningDate: e.target.value})}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-xs font-semibold">Offer Expiration Date</Label>
+                <Input 
+                  type="date"
+                  value={offerForm.expirationDate}
+                  onChange={e => setOfferForm({...offerForm, expirationDate: e.target.value})}
+                />
+              </div>
+            </div>
+
+            <div className="py-4 border-t flex items-center justify-end gap-2">
+              <Button variant="outline" onClick={() => setOfferModalOpen(false)}>Cancel</Button>
+              <Button onClick={submitOffer} disabled={isSubmittingOffer || !offerForm.salaryPackage}>
+                {isSubmittingOffer ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+                Send Offer
+              </Button>
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
     </div>
@@ -560,7 +694,19 @@ function JobDetailsTab({ job }: { job: any }) {
 
 
 
-function TimelineNotesTab({ timelineData, jobId }: { timelineData: any[], jobId: string }) {
+function TimelineNotesTab({ 
+  timelineData, 
+  jobId, 
+  hasMore, 
+  onLoadMore, 
+  isLoading 
+}: { 
+  timelineData: any[], 
+  jobId: string, 
+  hasMore?: boolean, 
+  onLoadMore?: () => void, 
+  isLoading?: boolean 
+}) {
   const [noteText, setNoteText] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notes, setNotes] = useState<any[]>([])
@@ -616,37 +762,32 @@ function TimelineNotesTab({ timelineData, jobId }: { timelineData: any[], jobId:
     }
   }
 
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (!hasMore || isLoading || !onLoadMore) return;
+    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
+    if (scrollHeight - scrollTop <= clientHeight + 50) {
+      onLoadMore();
+    }
+  };
+
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <div className="lg:col-span-2">
         <Card>
           <CardHeader><CardTitle className="text-base">Activity Timeline</CardTitle></CardHeader>
-          <CardContent>
-            <div className="relative">
-              <div className="absolute left-[15px] top-2 bottom-2 w-px bg-border" />
-              <div className="space-y-6">
-                {activities.map((item: any, idx: number) => {
-                  const Icon = item.iconType === 'Move' ? ChevronRight :
-                    item.iconType === 'Note' ? MessageSquare :
-                      item.iconType === 'Apply' ? Users : CheckCircle2
-                  return (
-                    <div key={idx} className="relative flex gap-3">
-                      <div className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-background ${item.color || 'text-blue-500'}`}>
-                        <Icon className="h-3.5 w-3.5" />
-                      </div>
-                      <div className="flex-1 pt-0.5">
-                        <p className="text-sm font-medium">{item.title}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{item.content}</p>
-                        <span className="text-[10px] text-muted-foreground">{item.createdDate} · {item.userName}</span>
-                      </div>
-                    </div>
-                  )
-                })}
-                {activities.length === 0 && (
-                  <p className="text-xs text-muted-foreground ml-10">No activity yet.</p>
-                )}
+          <CardContent 
+            className="max-h-[600px] overflow-y-auto pr-2"
+            onScroll={handleScroll}
+          >
+            <TimelineFeed events={activities} showCandidateName={true} />
+            {isLoading && (
+              <div className="flex justify-center py-4">
+                <Loader2 className="h-6 w-6 animate-spin text-primary/40" />
               </div>
-            </div>
+            )}
+            {!hasMore && activities.length > 0 && (
+              <p className="text-center text-xs text-muted-foreground py-4">All activities loaded.</p>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -999,6 +1140,9 @@ export default function JobDetailPage() {
   const [job, setJob] = useState<any>(null)
   const [pipelineData, setPipelineData] = useState<any[]>([])
   const [timelineData, setTimelineData] = useState<any[]>([])
+  const [timelinePage, setTimelinePage] = useState(1)
+  const [hasMoreTimeline, setHasMoreTimeline] = useState(true)
+  const [loadingTimeline, setLoadingTimeline] = useState(false)
   const [teamData, setTeamData] = useState<any[]>([])
   const [jobStages, setJobStages] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -1016,7 +1160,6 @@ export default function JobDetailPage() {
         fetchPipeline()
         interval = setInterval(fetchPipeline, 30000)
       }
-      if (activeTab === 'timeline') fetchTimeline()
       if (activeTab === 'team') fetchTeam()
     }
     return () => {
@@ -1061,14 +1204,37 @@ export default function JobDetailPage() {
     }
   }
 
-  const fetchTimeline = async () => {
+  const fetchTimeline = async (page: number = 1) => {
+    if (loadingTimeline) return;
+    setLoadingTimeline(true);
     try {
-      const res = await jobService.getTimeline(id!)
-      if (res.success) setTimelineData(res.data || [])
+      const res = await jobService.getTimeline(id!, page, 5)
+      if (res.success) {
+        if (page === 1) {
+           setTimelineData(res.data || [])
+        } else {
+           setTimelineData(prev => [...prev, ...(res.data || [])])
+        }
+        
+        const currentCount = (page === 1 ? 0 : timelineData.length) + (res.data?.length || 0);
+        if (currentCount >= (res.totalRecords || 0) || !res.data || res.data.length < 5) {
+           setHasMoreTimeline(false)
+        } else {
+           setHasMoreTimeline(true)
+        }
+      }
     } catch (error) {
       console.error('Timeline error:', error)
+    } finally {
+      setLoadingTimeline(false);
     }
   }
+
+  useEffect(() => {
+    if (id && activeTab === 'timeline') {
+      fetchTimeline(timelinePage)
+    }
+  }, [id, activeTab, timelinePage])
 
   const fetchTeam = async () => {
     try {
@@ -1143,7 +1309,15 @@ export default function JobDetailPage() {
 
         <TabsContent value="candidates"><CandidatesTab data={pipelineData} stages={jobStages} onStageChange={fetchPipeline} /></TabsContent>
         <TabsContent value="job-details"><JobDetailsTab job={job} /></TabsContent>
-        <TabsContent value="timeline"><TimelineNotesTab timelineData={timelineData} jobId={id!} /></TabsContent>
+        <TabsContent value="timeline">
+          <TimelineNotesTab 
+            timelineData={timelineData} 
+            jobId={id!} 
+            hasMore={hasMoreTimeline}
+            isLoading={loadingTimeline}
+            onLoadMore={() => setTimelinePage(prev => prev + 1)}
+          />
+        </TabsContent>
         <TabsContent value="team"><HiringTeamTab team={teamData} jobId={id!} onTeamChange={fetchTeam} /></TabsContent>
         <TabsContent value="application-form"><ApplicationFormTab /></TabsContent>
         <TabsContent value="hiring-pipeline"><HiringPipelineTab /></TabsContent>

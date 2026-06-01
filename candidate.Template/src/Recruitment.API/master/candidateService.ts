@@ -41,6 +41,11 @@ const candidateService = {
   addNote: async (data: any): Promise<ApiResponse<boolean>> => {
     const response = await apiClient.post<ApiResponse<boolean>>('Candidate/AddNote', data);
     return response.data;
+  },
+
+  updateStageRating: async (data: any): Promise<ApiResponse<boolean>> => {
+    const response = await apiClient.post<ApiResponse<boolean>>('Candidate/UpdateStageRating', data);
+    return response.data;
   }
 };
 

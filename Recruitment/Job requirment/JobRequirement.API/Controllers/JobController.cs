@@ -126,9 +126,9 @@ namespace JobRequirement.API.Controllers
         }
 
         [HttpGet("GetJobTimeline/{id}")]
-        public async Task<IActionResult> GetJobTimelineAsync(string id)
+        public async Task<IActionResult> GetJobTimelineAsync(string id, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 5)
         {
-            var result = await _jobService.GetJobTimeline(id);
+            var result = await _jobService.GetJobTimeline(id, pageNumber, pageSize);
             return result.Success ? Ok(result) : BadRequest(result);
         }
 
@@ -151,11 +151,29 @@ namespace JobRequirement.API.Controllers
             var result = await _jobService.GetScreeningQuestions(id);
             return result.Success ? Ok(result) : BadRequest(result);
         }
+        #endregion
 
-        [HttpGet("boost-packages")]
-        public async Task<IActionResult> GetBoostPackages()
+        #region Job Notes
+        [HttpGet("{id}/notes")]
+        public async Task<IActionResult> GetJobNotes(string id)
         {
-            var result = await _jobService.GetBoostPackagesAsync();
+            var result = await _jobService.GetJobNotes(id);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
+        [HttpPost("{id}/notes")]
+        public async Task<IActionResult> AddJobNote(string id, [FromBody] AddJobNoteRequest request)
+        {
+            // Assuming current user is "System Admin" or similar if we don't have auth claims yet
+            string createdBy = "Admin"; 
+            var result = await _jobService.AddJobNote(id, request.NoteText, createdBy);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
+        [HttpDelete("{id}/notes/{noteId}")]
+        public async Task<IActionResult> DeleteJobNote(string id, long noteId)
+        {
+            var result = await _jobService.DeleteJobNote(id, noteId);
             return result.Success ? Ok(result) : BadRequest(result);
         }
         #endregion
@@ -167,4 +185,3 @@ namespace JobRequirement.API.Controllers
         public List<string> Questions { get; set; }
     }
 }
-

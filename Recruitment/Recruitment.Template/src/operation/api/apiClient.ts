@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const apiClient = axios.create({
-  baseURL: 'http://192.168.1.27:55462/api/', // Consistent with Career Site API port
+  baseURL: 'http://192.168.1.20:55462/api/', // Consistent with Career Site API port
   headers: {
     'Content-Type': 'application/json',
   },

@@ -37,26 +37,41 @@ export default function MockTestsListPage() {
 
   useEffect(() => {
     if (!candidateId) return
-    fetch(`${import.meta.env.VITE_TUTOR_API_URL}/api/MockTest/GetAll?candidateId=${candidateId}`)
-      .then(r => r.json())
-      .then(res => {
-        if (res.success && res.data) {
-          const mapped = res.data.map((t: any) => ({
-            id: t.testID.toString(),
+
+    Promise.all([
+      fetch(`${import.meta.env.VITE_RECRUITMENT_API_URL}/api/Assessment?status=active`).then(r => r.json()),
+      fetch(`${import.meta.env.VITE_RECRUITMENT_API_URL}/api/Assessment/candidate/${candidateId}/attempts`).then(r => r.json())
+    ])
+    .then(([assessmentsRes, attemptsRes]) => {
+      if (assessmentsRes.success && assessmentsRes.data) {
+        const attemptsData = (attemptsRes.success && attemptsRes.data) ? attemptsRes.data : []
+        
+        const mapped = assessmentsRes.data.map((t: any) => {
+          const testAttempts = attemptsData.filter((a: any) => a.assessmentId === t.assessmentId)
+          
+          let bestScore = 0
+          if (testAttempts.length > 0 && t.maxScore > 0) {
+            const highestRawScore = Math.max(...testAttempts.map((a: any) => a.score || 0))
+            bestScore = Math.round((highestRawScore / t.maxScore) * 100)
+          }
+
+          return {
+            id: t.guid,
             title: t.title,
-            category: t.category || 'General',
-            difficulty: t.difficulty || 'Medium',
+            category: t.sourceModule || 'General',
+            difficulty: 'Medium',
             questions: t.questionsCount || 0,
             duration: t.durationMinutes || 0,
-            attempts: t.attemptsCount || 0,
-            bestScore: t.bestScore || 0,
-          }))
-          setTests(mapped)
-        }
-      })
-      .catch(e => {
-        console.error(e)
-      })
+            attempts: testAttempts.length,
+            bestScore: testAttempts.length > 0 ? bestScore : undefined,
+          }
+        })
+        setTests(mapped)
+      }
+    })
+    .catch(e => {
+      console.error(e)
+    })
   }, [candidateId])
 
   const categories = useMemo(() => ['all', ...new Set(tests.map(t => t.category))], [tests])
@@ -70,9 +85,10 @@ export default function MockTestsListPage() {
     return true
   }), [tests, search, cat, diff, tab])
 
+  const attemptedTests = tests.filter(t => t.attempts > 0)
   const stats = {
-    attempted: tests.filter(t => t.attempts > 0).length,
-    avg: Math.round(tests.filter(t => t.bestScore).reduce((s, t) => s + (t.bestScore || 0), 0) / tests.filter(t => t.bestScore).length || 0),
+    attempted: attemptedTests.length,
+    avg: attemptedTests.length > 0 ? Math.round(attemptedTests.reduce((s, t) => s + (t.bestScore || 0), 0) / attemptedTests.length) : 0,
     total: tests.reduce((s, t) => s + t.attempts, 0),
   }
 

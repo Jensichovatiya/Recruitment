@@ -73,7 +73,18 @@ namespace tutor.API.Services
                 List<Course> list = new List<Course>();
 
                 if (statusCode == 200 && ds.Tables.Count > 1)
+                {
                     list = DataRowToObject.CreateListFromTable<Course>(ds.Tables[1]);
+                    foreach (var c in list)
+                    {
+                        if (!string.IsNullOrEmpty(c.CurriculumData))
+                        {
+                            try {
+                                c.Sections = System.Text.Json.JsonSerializer.Deserialize<List<CourseSection>>(c.CurriculumData) ?? new List<CourseSection>();
+                            } catch { }
+                        }
+                    }
+                }
 
                 return new ApiResponseModel<List<Course>>
                 {
@@ -100,6 +111,15 @@ namespace tutor.API.Services
                 if (ds != null && ds.Tables.Count > 0)
                 {
                     list = DataRowToObject.CreateListFromTable<Course>(ds.Tables[0]);
+                    foreach (var c in list)
+                    {
+                        if (!string.IsNullOrEmpty(c.CurriculumData))
+                        {
+                            try {
+                                c.Sections = System.Text.Json.JsonSerializer.Deserialize<List<CourseSection>>(c.CurriculumData) ?? new List<CourseSection>();
+                            } catch { }
+                        }
+                    }
                 }
 
                 return new ApiResponseModel<List<Course>>
@@ -144,6 +164,13 @@ namespace tutor.API.Services
                             detail.Reviews = DataRowToObject.CreateListFromTable<ReviewDto>(ds.Tables[4]);
                         if (ds.Tables.Count > 5)
                             detail.QA = DataRowToObject.CreateListFromTable<QaDto>(ds.Tables[5]);
+                        
+                        if (!string.IsNullOrEmpty(detail.CurriculumData))
+                        {
+                            try {
+                                detail.Sections = System.Text.Json.JsonSerializer.Deserialize<List<CourseSection>>(detail.CurriculumData) ?? new List<CourseSection>();
+                            } catch { }
+                        }
                     }
                 }
 

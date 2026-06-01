@@ -190,11 +190,13 @@ namespace JobRequirement.API.Services
                 string message = row["ResultMessage"]?.ToString() ?? "";
 
                 var lookups = new OnboardingLookupsDto();
-                if (statusCode == 200 && ds.Tables.Count > 3)
+                if (statusCode == 200)
                 {
-                    lookups.RepeatTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[1]);
-                    lookups.NewHires = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]);
-                    lookups.Departments = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]);
+                    if (ds.Tables.Count > 1) lookups.RepeatTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[1]);
+                    if (ds.Tables.Count > 2) lookups.NewHires = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]);
+                    if (ds.Tables.Count > 3) lookups.Departments = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]);
+                    if (ds.Tables.Count > 4) lookups.Candidates = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[4]);
+                    if (ds.Tables.Count > 5) lookups.JobPositions = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[5]);
                 }
 
                 return new ApiResponseModel<OnboardingLookupsDto>

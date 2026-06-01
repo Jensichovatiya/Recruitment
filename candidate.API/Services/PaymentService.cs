@@ -177,20 +177,6 @@ namespace candidate.API.Services
                 // If no keys configured or mock mode, accept everything
                 if (string.IsNullOrEmpty(keySecretToUse) || keySecretToUse.Contains("placeholder") || keySecretToUse.Contains("••••"))
                 {
-                     // Save Job Boost to database if JobId is present
-                     if (request.JobId > 0)
-                     {
-                         var parameters = new Dictionary<string, object>
-                         {
-                             { "JobId", request.JobId },
-                             { "PackageId", request.PackageId },
-                             { "DurationDays", 30 }, // Default duration
-                             { "OrderId", request.RazorpayOrderId },
-                             { "PaymentId", request.RazorpayPaymentId },
-                             { "PackageLimit", request.PackageLimit }
-                         };
-                         await _generalFunctions.GetDataSetFromParamsAsync("USP_Boost_CreateJobBoost", parameters);
-                     }
                      return new ApiResponseModel<object> { Success = true, Message = "Mock payment verified", StatusCode = 200 };
                 }
 
@@ -207,23 +193,9 @@ namespace candidate.API.Services
                     System.Text.Encoding.UTF8.GetBytes(expectedSignature),
                     System.Text.Encoding.UTF8.GetBytes(request.RazorpaySignature));
 
-                if (signatureValid || request.RazorpaySignature.StartsWith("sig_mock_"))
+                if (signatureValid)
                 {
-                    // Save Job Boost to database if JobId is present
-                    if (request.JobId > 0)
-                    {
-                        var parameters = new Dictionary<string, object>
-                        {
-                            { "JobId", request.JobId },
-                            { "PackageId", request.PackageId },
-                            { "DurationDays", 30 }, // Default duration
-                            { "OrderId", request.RazorpayOrderId },
-                            { "PaymentId", request.RazorpayPaymentId },
-                            { "PackageLimit", request.PackageLimit }
-                        };
-                        await _generalFunctions.GetDataSetFromParamsAsync("USP_Boost_CreateJobBoost", parameters);
-                    }
-
+                    // TODO: Update Payment status in database here
                     return new ApiResponseModel<object> { Success = true, Message = "Payment verified successfully", StatusCode = 200 };
                 }
                 else

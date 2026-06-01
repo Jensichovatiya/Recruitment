@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => {
     },
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
     server: {
-      port: 5276,
+      port: 5273,
       host: true,
       strictPort: true,
     },

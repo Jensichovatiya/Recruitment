@@ -17,6 +17,8 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import candidateService from '@/Recruitment.API/master/candidateService'
 import { CandidateResponse, MoveStageRequest } from '@/Recruitment.API/master/candidateTypes'
+import { ModalManager } from '@/operation/services/ModalManager'
+import { workflowService } from '@/operation/services/workflowService'
 
 const STAGE_COLORS: Record<string, string> = {
   'new applied': '#64748b', 
@@ -56,13 +58,135 @@ function DetailField({ icon: Icon, label, value, isLink, isPrimary }: {
   )
 }
 
-/* ── Per-stage evaluation mock data ─────────────────────────────────────────── */
-const STAGE_EVAL: Record<string, { note: string; rating: number; by: string; date: string }> = {
-  applied: { note: 'Application received via career page. Resume looks strong.', rating: 4, by: 'System', date: 'Apr 10, 2026' },
-  screening: { note: 'Phone screening completed. Good communication, meets basic requirements.', rating: 3, by: 'Kavita Joshi', date: 'Apr 12, 2026' },
-  'technical round': { note: 'Technical interview scheduled. Candidate showed strong problem-solving skills.', rating: 4, by: 'Amit Patel', date: 'Apr 15, 2026' },
-  offer: { note: 'Offer letter prepared. Salary negotiation in progress.', rating: 5, by: 'Sneha Patel', date: 'Apr 18, 2026' },
-  hired: { note: 'Offer accepted. Onboarding scheduled for next Monday.', rating: 5, by: 'HR System', date: 'Apr 20, 2026' },
+// Mock data removed. Relying entirely on candidate.evaluationHistory
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ASSESSMENTS TAB
+   ══════════════════════════════════════════════════════════════════════════ */
+function AssessmentsTab({ candidateId }: { candidateId: string | number }) {
+  const [attempts, setAttempts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [selectedAttempt, setSelectedAttempt] = useState<any>(null)
+  const [scores, setScores] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    if (candidateId) {
+      fetchAttempts()
+    } else {
+      setLoading(false)
+    }
+  }, [candidateId])
+
+  const fetchAttempts = async () => {
+    try {
+      setLoading(true)
+      const res = await fetch(`https://localhost:55461/api/Assessment/candidate/${candidateId}/attempts`)
+      const data = await res.json()
+      if (data.success && data.data) {
+        setAttempts(data.data)
+      }
+    } catch (e) {
+      console.error('Failed to load attempts', e)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleScoreChange = (qId: string, val: string) => {
+    const num = parseFloat(val)
+    setScores(prev => ({ ...prev, [qId]: isNaN(num) ? 0 : num }))
+  }
+
+  const submitGrades = async () => {
+    if (!selectedAttempt) return
+    const qScores = Object.entries(scores).map(([qId, s]) => ({ questionId: qId, score: s }))
+    
+    try {
+      const res = await fetch(`https://localhost:55461/api/Assessment/attempt/${selectedAttempt.guid}/grade`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionScores: qScores })
+      })
+      const data = await res.json()
+      if (data.success) {
+        toast.success('Grades submitted successfully')
+        setSelectedAttempt(null)
+        fetchAttempts()
+      } else {
+        toast.error(data.message || 'Failed to submit grades')
+      }
+    } catch (e) {
+      toast.error('An error occurred')
+    }
+  }
+
+  if (loading) return <div className="p-8 text-center text-sm text-muted-foreground">Loading attempts...</div>
+
+  if (selectedAttempt) {
+    return (
+      <div className="p-5 space-y-5">
+        <div className="flex items-center gap-2 mb-4">
+          <Button variant="ghost" size="sm" onClick={() => setSelectedAttempt(null)}>← Back</Button>
+          <h4 className="text-sm font-semibold flex-1">Grading Attempt: {selectedAttempt.guid.substring(0,8)}...</h4>
+        </div>
+        
+        {/* We assume short answers need grading. For now, we just list answers if any. */}
+        <div className="space-y-4">
+          {selectedAttempt.answers && selectedAttempt.answers.length > 0 ? (
+            selectedAttempt.answers.map((ans: any, idx: number) => (
+              <div key={idx} className="rounded-md border p-4 bg-muted/20">
+                <p className="text-xs font-semibold mb-2">Question ID: {ans.questionId.substring(0,8)}...</p>
+                <p className="text-sm bg-background p-2 rounded border mb-3">{ans.answerValue}</p>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-medium text-muted-foreground">Add Points:</span>
+                  <Input 
+                    type="number" 
+                    className="w-24 h-8 text-sm" 
+                    value={scores[ans.questionId] || ''} 
+                    onChange={e => handleScoreChange(ans.questionId, e.target.value)}
+                  />
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-xs text-muted-foreground">No answers found to grade.</p>
+          )}
+        </div>
+
+        <div className="flex justify-end pt-4 border-t">
+          <Button size="sm" onClick={submitGrades}>Submit Grades & Complete</Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-5 space-y-4">
+      <h4 className="text-sm font-semibold mb-2">Assessment Attempts</h4>
+      {attempts.length > 0 ? (
+        <div className="space-y-3">
+          {attempts.map(a => (
+            <div key={a.guid} className="rounded-md border p-4 flex items-center justify-between bg-card text-card-foreground">
+              <div>
+                <p className="text-sm font-medium">Attempt ID: {a.guid.substring(0, 8)}...</p>
+                <p className="text-xs text-muted-foreground mt-1">Status: <Badge variant="outline" className="text-[10px] capitalize">{a.status}</Badge> · Score: {a.score}</p>
+                <p className="text-[10px] text-muted-foreground mt-1">Date: {new Date(a.startedAt).toLocaleString()}</p>
+              </div>
+              {a.status === 'Pending Evaluation' ? (
+                <Button size="sm" onClick={() => { setSelectedAttempt(a); setScores({}) }}>Grade Answers</Button>
+              ) : (
+                <Badge variant="secondary" className="text-xs">{a.status}</Badge>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-8 border rounded-md bg-muted/10">
+          <p className="text-xs text-muted-foreground">No assessments taken by this candidate.</p>
+        </div>
+      )}
+    </div>
+  )
 }
 
 export function CandidateDetails({ id, onStageChange }: { id: string; onStageChange?: () => void }) {
@@ -70,12 +194,16 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('details')
   const [moveLoading, setMoveLoading] = useState(false)
-  const [showSchedule, setShowSchedule] = useState(false)
   const [newNote, setNewNote] = useState('')
   const [rating, setRating] = useState(0)
+  const [localEventCreated, setLocalEventCreated] = useState(false)
+  const [isModalOpen, setIsModalOpen] = useState(false)
 
   useEffect(() => {
-    if (id) fetchCandidate()
+    if (id) {
+      fetchCandidate()
+      setLocalEventCreated(false)
+    }
   }, [id])
 
   const fetchCandidate = async () => {
@@ -146,6 +274,33 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
     }
   }
 
+  const handleUpdateRating = async (newRating: number) => {
+    setRating(newRating);
+    if (!candidate) return;
+
+    const currentIdx = PIPELINE_STAGES.indexOf(candidate.currentStage?.toLowerCase() || 'applied');
+    const stageName = PIPELINE_STAGES[currentIdx];
+    const stageIds: Record<string, number> = { 
+      'new applied': 19, applied: 1, screening: 2, 'phone interview': 3, 
+      'technical round': 4, 'hr round': 5, offer: 7, hired: 9 
+    };
+    const stageId = stageIds[stageName];
+
+    try {
+      const res = await candidateService.updateStageRating({
+        candidateId: candidate.candidateId,
+        stageId: stageId,
+        rating: newRating,
+        processedBy: 'Admin'
+      });
+      if (res.success) {
+        toast.success("Rating updated successfully");
+      }
+    } catch (error) {
+      console.error('Error updating rating:', error);
+    }
+  }
+
   const handleMoveStage = async (targetStageId?: number, targetStageName?: string) => {
     if (!candidate) return
 
@@ -165,6 +320,18 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
         'technical round': 4, 'hr round': 5, offer: 7, hired: 9 
       }
       nextStageId = stageIds[nextStageName]
+    }
+
+    // Progression Guard Check
+    const guardRes = workflowService.checkProgression(
+      candidate,
+      nextStageId!,
+      nextStageName,
+      localEventCreated
+    )
+    if (!guardRes.allowed) {
+      toast.warning(guardRes.message)
+      return
     }
 
     const newHistoryObj = {
@@ -219,6 +386,40 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
     }
   }
 
+  const handleSaveWorkflowEvent = async (type: string, eventData: any) => {
+    if (!candidate) return
+
+    setMoveLoading(true)
+    try {
+      const currentIdx = PIPELINE_STAGES.indexOf(candidate.currentStage?.toLowerCase() || 'applied')
+      const stageName = PIPELINE_STAGES[currentIdx]
+      const stageIds: Record<string, number> = { 
+        'new applied': 19, applied: 1, screening: 2, 'phone interview': 3, 
+        'technical round': 4, 'hr round': 5, offer: 7, hired: 9 
+      }
+      const stageId = stageIds[stageName] || 3
+
+      const res = await workflowService.scheduleWorkflowEvent({
+        eventType: type,
+        eventData,
+        candidateId: candidate.candidateId,
+        stageId
+      })
+
+      if (res.success) {
+        toast.success("Event scheduled and logged successfully")
+        setLocalEventCreated(true)
+        fetchCandidate()
+      } else {
+        toast.error(res.message || "Failed to schedule event")
+      }
+    } catch (err: any) {
+      toast.error(err.message || "An error occurred while scheduling")
+    } finally {
+      setMoveLoading(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-10 space-y-4">
@@ -234,7 +435,7 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
   const nextStage = PIPELINE_STAGES[currentIdx + 1] || null
 
   return (
-    <>
+    <div className="relative flex flex-col h-full w-full overflow-hidden bg-background">
       {/* ── Profile Header ── */}
       <div className="shrink-0 bg-gradient-to-br from-primary/5 to-primary/10 px-6 pt-5 pb-4 border-b">
         <div className="flex items-start gap-4">
@@ -269,7 +470,7 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
           <Button size="sm" className="text-xs">
             <Send className="mr-1.5 h-3.5 w-3.5" />Send Message
           </Button>
-          <Button variant="outline" size="sm" className="text-xs" onClick={() => setActiveTab('interviews')}>
+          <Button variant="outline" size="sm" className="text-xs" onClick={() => setIsModalOpen(true)}>
             <Calendar className="mr-1.5 h-3.5 w-3.5" />Schedule
           </Button>
           <Button variant="outline" size="sm" className="text-xs" onClick={() => handleMoveStage()} disabled={moveLoading || !nextStage}>
@@ -312,6 +513,7 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
             <TabsTrigger value="resume" className="text-xs">Resume</TabsTrigger>
             <TabsTrigger value="pipeline" className="text-xs">Hiring Pipeline</TabsTrigger>
             <TabsTrigger value="interviews" className="text-xs">Interviews</TabsTrigger>
+            <TabsTrigger value="assessments" className="text-xs">Assessments</TabsTrigger>
           </TabsList>
         </div>
         <ScrollArea className="flex-1">
@@ -357,7 +559,7 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
                 <Button variant="outline" size="sm" className="text-xs justify-start" onClick={() => { window.open(`tel:${candidate.phone}`) }}>
                   <Phone className="mr-2 h-3.5 w-3.5" />Call
                 </Button>
-                <Button variant="outline" size="sm" className="text-xs justify-start" onClick={() => setActiveTab('interviews')}>
+                <Button variant="outline" size="sm" className="text-xs justify-start" onClick={() => setIsModalOpen(true)}>
                   <Calendar className="mr-2 h-3.5 w-3.5" />Schedule Interview
                 </Button>
                 <Button variant="outline" size="sm" className="text-xs justify-start" onClick={() => handleMoveStage()}>
@@ -493,7 +695,6 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
               <div className="space-y-3">
                 {PIPELINE_STAGES.map((stage, i) => {
                   const hist = candidate.evaluationHistory?.find(h => h.stageName?.toLowerCase() === stage.toLowerCase())
-                  const eval_ = STAGE_EVAL[stage]
                   const isCompleted = i < currentIdx
                   const isCurrent = i === currentIdx
                   const isFuture = i > currentIdx
@@ -515,12 +716,12 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
                             {isCurrent ? (
                               <div className="flex gap-0.5">
                                 {[1, 2, 3, 4, 5].map((star) => (
-                                  <Star key={star} className={cn('h-3.5 w-3.5 cursor-pointer', star <= rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30')} onClick={() => setRating(star)} />
+                                  <Star key={star} className={cn('h-3.5 w-3.5 cursor-pointer', star <= rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30')} onClick={() => handleUpdateRating(star)} />
                                 ))}
                                 <span className="text-[10px] text-muted-foreground ml-1">{rating}/5</span>
                               </div>
                             ) : (
-                              (eval_ || hist) && <><Stars count={eval_?.rating || hist?.statusRating || 0} /><span className="text-[10px] text-muted-foreground ml-1">{eval_?.rating || hist?.statusRating || 0}/5</span></>
+                              hist && <><Stars count={hist.statusRating || 0} /><span className="text-[10px] text-muted-foreground ml-1">{hist.statusRating || 0}/5</span></>
                             )}
                           </div>
                         )}
@@ -528,9 +729,9 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
                       
                       {(isCompleted || isCurrent) && (
                         <div className="ml-8 space-y-2">
-                          <p className="text-xs text-muted-foreground">{eval_?.note || hist?.feedback}</p>
+                          <p className="text-xs text-muted-foreground">{hist?.feedback || (isCompleted ? 'Moved to stage successfully' : 'Pending action')}</p>
                           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                            <span className="font-medium text-foreground">{eval_?.by || hist?.processedBy || 'System'}</span><span>·</span><span>{eval_?.date || (hist?.timestamp ? new Date(hist.timestamp).toLocaleDateString() : 'Just now')}</span>
+                            <span className="font-medium text-foreground">{hist?.processedBy || 'System'}</span><span>·</span><span>{hist?.timestamp ? new Date(hist.timestamp).toLocaleDateString() : 'Just now'}</span>
                           </div>
 
                           {/* Extra notes from database - filtered for uniqueness */}
@@ -550,8 +751,8 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
                             <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-2 mt-2">
                               <p className="text-[10px] font-semibold opacity-70 uppercase">Before moving to {nextStage}:</p>
                               <div className="flex gap-2 flex-wrap">
-                                <Button size="sm" variant="outline" className="text-[10px] h-6 px-2" onClick={() => setShowSchedule(!showSchedule)}><Calendar className="mr-1 h-3 w-3" />Schedule</Button>
-                                <Button size="sm" variant="outline" className="text-[10px] h-6 px-2"><CheckCircle2 className="mr-1 h-3 w-3" />Quiz</Button>
+                                <Button size="sm" variant="outline" className="text-[10px] h-6 px-2" onClick={() => setIsModalOpen(true)}><Calendar className="mr-1 h-3 w-3" />Schedule</Button>
+                                <Button size="sm" variant="outline" className="text-[10px] h-6 px-2" onClick={() => setActiveTab('assessments')}><CheckCircle2 className="mr-1 h-3 w-3" />Quiz</Button>
                                 <Button size="sm" variant="outline" className="text-[10px] h-6 px-2"><Send className="mr-1 h-3 w-3" />Update</Button>
                               </div>
                             </div>
@@ -593,7 +794,7 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
           <TabsContent value="interviews" className="mt-0 p-5 space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold">Interview List</p>
-              <Button size="sm" variant="outline" className="text-xs">Schedule Interview</Button>
+              <Button size="sm" variant="outline" className="text-xs" onClick={() => setIsModalOpen(true)}>Schedule Interview</Button>
             </div>
             {candidate.interviewRounds?.map((iv: any, i: number) => (
               <Card key={i} className="overflow-hidden border-l-4 border-l-primary">
@@ -607,8 +808,21 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
               </Card>
             ))}
           </TabsContent>
+
+          {/* Assessments Tab */}
+          <TabsContent value="assessments" className="mt-0">
+            <AssessmentsTab candidateId={candidate.candidateId} />
+          </TabsContent>
         </ScrollArea>
       </Tabs>
-    </>
+      <ModalManager
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSave={handleSaveWorkflowEvent}
+        candidateId={candidate.candidateId}
+        candidateName={`${candidate.firstName} ${candidate.lastName}`}
+        jobTitle={candidate.currentJobTitle}
+      />
+    </div>
   )
 }

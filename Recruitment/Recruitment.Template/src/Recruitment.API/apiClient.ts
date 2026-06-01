@@ -1,7 +1,7 @@
 import axios, { AxiosError, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 
 const apiClient = axios.create({
-  baseURL: 'http://192.168.1.27:55462/api/',
+  baseURL: 'http://192.168.1.20:55462/api/',
   headers: {
     'Content-Type': 'application/json',
   },

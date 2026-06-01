@@ -75,7 +75,9 @@ namespace JobRequirement.API.Services
                             CategoryType = dr["Category"].ToString(),
                             ColorCode = dr["Color"].ToString(),
                             Description = dr["Description"]?.ToString(),
-                            AllDay = dr["AllDay"] != DBNull.Value && Convert.ToBoolean(dr["AllDay"])
+                            AllDay = dr["AllDay"] != DBNull.Value && Convert.ToBoolean(dr["AllDay"]),
+                            CandidateId = dr.Table.Columns.Contains("CandidateId") && dr["CandidateId"] != DBNull.Value ? Convert.ToInt64(dr["CandidateId"]) : (long?)null,
+                            JobId = dr.Table.Columns.Contains("JobId") && dr["JobId"] != DBNull.Value ? Convert.ToInt64(dr["JobId"]) : (long?)null
                         });
                     }
                 }

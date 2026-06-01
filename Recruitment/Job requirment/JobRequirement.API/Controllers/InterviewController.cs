@@ -24,18 +24,10 @@ namespace JobRequirement.API.Controllers
             return result.Success ? Ok(result) : BadRequest(result);
         }
 
-        [HttpGet("GetInterviewById/{id}")]
-        public async Task<IActionResult> GetInterviewByIdAsync(string id)
+        [HttpGet("GetInterviewById/{id:guid}")]
+        public async Task<IActionResult> GetInterviewByIdAsync(Guid id)
         {
-            if (string.IsNullOrEmpty(id))
-                return BadRequest(new ApiResponseModel<object>
-                {
-                    Success = false,
-                    Message = "ID is required",
-                    StatusCode = 400
-                });
-
-            var result = await _interviewService.GetInterviewById(id);
+            var result = await _interviewService.GetInterviewById(id.ToString());
             return result.Success ? Ok(result) : BadRequest(result);
         }
 

@@ -289,6 +289,27 @@ namespace candidate.API.Controllers
             return StatusCode(result.StatusCode, result);
         }
 
+        [HttpGet("applications")]
+        public async Task<IActionResult> GetCandidateApplicationsAsync([FromQuery] int candidateId)
+        {
+            var result = await _candidateService.GetCandidateApplications(candidateId);
+            return StatusCode(result.StatusCode, result);
+        }
+
+        [HttpGet("applications/{applicationId}/timeline")]
+        public async Task<IActionResult> GetCandidateApplicationTimelineAsync(long applicationId, [FromQuery] int candidateId)
+        {
+            var result = await _candidateService.GetCandidateApplicationTimeline(applicationId, candidateId);
+            return StatusCode(result.StatusCode, result);
+        }
+
+        [HttpGet("jobs/{jobId}/pipeline-stages")]
+        public async Task<IActionResult> GetJobPipelineStagesAsync(long jobId)
+        {
+            var result = await _candidateService.GetJobPipelineStages(jobId);
+            return StatusCode(result.StatusCode, result);
+        }
+
         [HttpGet("GetCertificatesByCandidateId")]
         public async Task<IActionResult> GetCertificatesByCandidateIdAsync([FromQuery] int candidateId)
         {

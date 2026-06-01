@@ -179,7 +179,8 @@ namespace JobRequirement.API.Services
                 {
                     RepeatTypes = new List<LookupItemDto>(),
                     Priorities = new List<LookupItemDto>(),
-                    Jobs = new List<LookupItemDto>()
+                    Jobs = new List<LookupItemDto>(),
+                    Candidates = new List<LookupItemDto>()
                 };
 
                 if (statusCode == 200)
@@ -187,6 +188,7 @@ namespace JobRequirement.API.Services
                     if (ds.Tables.Count > 1) lookups.RepeatTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[1]);
                     if (ds.Tables.Count > 2) lookups.Priorities = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]);
                     if (ds.Tables.Count > 3) lookups.Jobs = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]);
+                    if (ds.Tables.Count > 4) lookups.Candidates = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[4]);
                 }
 
                 return new ApiResponseModel<TodoLookupsDto>

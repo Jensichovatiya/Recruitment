@@ -13,6 +13,7 @@ BEGIN
         -- 1. Update Candidate Current Stage
         UPDATE Tracket_Master_Candidate 
         SET CurrentStageId = @StageId, 
+            Rating = @Rating,
             UpdatedBy = @ProcessedBy, 
             UpdatedDate = GETDATE()
         WHERE CandidateId = @CandidateId;

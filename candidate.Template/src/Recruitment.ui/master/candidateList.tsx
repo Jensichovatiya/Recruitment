@@ -86,14 +86,15 @@ export default function CandidateList() {
     }
   }
 
-  const totalPages = Math.ceil(totalRecords / perPage)
+  const totalPages = Math.ceil(candidateList.length / perPage)
+  const currentData = candidateList.slice((page - 1) * perPage, page * perPage)
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">{totalRecords} Candidates</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{candidateList.length} Candidates</h1>
           {loading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
         </div>
         <div className="flex gap-2">
@@ -121,7 +122,7 @@ export default function CandidateList() {
                 </tr>
               </thead>
               <tbody className={cn(loading && 'opacity-50')}>
-                {candidateList.map((c) => (
+                {currentData.map((c) => (
                   <tr key={c.id}
                     onClick={() => setSelectedId(c.id)}
                     className={cn('border-b last:border-0 cursor-pointer transition-colors', selectedId === c.id ? 'bg-primary/5' : 'hover:bg-muted/50')}>
@@ -166,18 +167,16 @@ export default function CandidateList() {
       </Card>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground font-medium">Page {page} of {totalPages}</p>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" className="h-8 w-8" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="h-4 w-4" /></Button>
-            {Array.from({ length: totalPages }, (_, i) => (
-              <Button key={i} variant={page === i + 1 ? 'default' : 'ghost'} size="icon" className="h-8 w-8 text-xs" onClick={() => setPage(i + 1)}>{i + 1}</Button>
-            ))}
-            <Button variant="ghost" size="icon" className="h-8 w-8" disabled={page >= totalPages} onClick={() => setPage(page + 1)}><ChevronRight className="h-4 w-4" /></Button>
-          </div>
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-muted-foreground font-medium">Page {page} of {totalPages || 1}</p>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" className="h-8 w-8" disabled={page <= 1} onClick={() => setPage(page - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+          {Array.from({ length: totalPages || 1 }, (_, i) => (
+            <Button key={i} variant={page === i + 1 ? 'default' : 'ghost'} size="icon" className="h-8 w-8 text-xs" onClick={() => setPage(i + 1)}>{i + 1}</Button>
+          ))}
+          <Button variant="ghost" size="icon" className="h-8 w-8" disabled={page >= (totalPages || 1)} onClick={() => setPage(page + 1)}><ChevronRight className="h-4 w-4" /></Button>
         </div>
-      )}
+      </div>
 
       {/* Right overlay panel (Sheet) */}
       <Sheet open={!!selectedId} onOpenChange={(open) => { if (!open) setSelectedId(null) }}>

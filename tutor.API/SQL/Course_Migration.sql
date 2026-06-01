@@ -35,6 +35,7 @@ BEGIN
         AutoCaptions BIT DEFAULT 0,
         
         -- Mandatory Columns
+        Status NVARCHAR(50) DEFAULT 'Draft',
         IsActive BIT NOT NULL DEFAULT 1,
         IsDeleted BIT NOT NULL DEFAULT 0,
         CreatedBy NVARCHAR(4000),
@@ -89,6 +90,7 @@ BEGIN
                 AllowDownloads = j.AllowDownloads,
                 DripFeed = j.DripFeed,
                 AutoCaptions = j.AutoCaptions,
+                Status = ISNULL(j.Status, t.Status),
                 UpdatedBy = ISNULL(j.UpdatedBy, j.CreatedBy),
                 UpdatedDate = GETDATE(),
                 SourceFrom = j.SourceFrom
@@ -112,6 +114,7 @@ BEGIN
                 AllowDownloads BIT,
                 DripFeed BIT,
                 AutoCaptions BIT,
+                Status NVARCHAR(50),
                 UpdatedBy NVARCHAR(4000),
                 CreatedBy NVARCHAR(4000),
                 SourceFrom NVARCHAR(4000)
@@ -128,14 +131,14 @@ BEGIN
                 CurriculumData, ExamData,
                 IsPaid, Price, Discount,
                 AllowQA, EnableForum, AllowDownloads, DripFeed, AutoCaptions,
-                CreatedBy, CreatedDate, SourceFrom
+                Status, CreatedBy, CreatedDate, SourceFrom
             )
             SELECT 
                 CourseTitle, Subtitle, Description, Category, Level, Language, CoverImage,
                 CurriculumData, ExamData,
                 IsPaid, Price, Discount,
                 AllowQA, EnableForum, AllowDownloads, DripFeed, AutoCaptions,
-                CreatedBy, GETDATE(), SourceFrom
+                ISNULL(Status, 'Draft'), CreatedBy, GETDATE(), SourceFrom
             FROM OPENJSON(@JsonData)
             WITH (
                 CourseTitle NVARCHAR(200),
@@ -155,6 +158,7 @@ BEGIN
                 AllowDownloads BIT,
                 DripFeed BIT,
                 AutoCaptions BIT,
+                Status NVARCHAR(50),
                 CreatedBy NVARCHAR(4000),
                 SourceFrom NVARCHAR(4000)
             );

@@ -109,7 +109,7 @@ namespace JobRequirement.API.Services
             {
                 if (string.IsNullOrEmpty(request.UserActionBy)) request.UserActionBy = GetCurrentUserSessionId();
                 string json = JsonConvert.SerializeObject(request);
-                string query = $"EXEC USP_AddEditMeeting @JsonData=N'{json.Replace("'", "''")}'";
+                string query = $"EXEC Usp_AddEditMeeting @JsonData=N'{json.Replace("'", "''")}'";
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
 
                 if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
@@ -187,10 +187,17 @@ namespace JobRequirement.API.Services
                 int statusCode = Convert.ToInt32(row["ResultStatus"]);
                 string message = row["ResultMessage"]?.ToString() ?? "";
 
-                var lookups = new MeetingLookupsDto { RepeatTypes = new List<LookupItemDto>() };
-                if (statusCode == 200 && ds.Tables.Count > 1)
+                var lookups = new MeetingLookupsDto
                 {
-                    lookups.RepeatTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[1]);
+                    RepeatTypes = new List<LookupItemDto>(),
+                    Candidates = new List<LookupItemDto>(),
+                    JobPositions = new List<LookupItemDto>()
+                };
+                if (statusCode == 200)
+                {
+                    if (ds.Tables.Count > 1) lookups.RepeatTypes = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[1]);
+                    if (ds.Tables.Count > 2) lookups.Candidates = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]);
+                    if (ds.Tables.Count > 3) lookups.JobPositions = DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]);
                 }
 
                 return new ApiResponseModel<MeetingLookupsDto>

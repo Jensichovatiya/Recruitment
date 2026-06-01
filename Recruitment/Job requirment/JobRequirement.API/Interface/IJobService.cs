@@ -17,10 +17,12 @@ namespace JobRequirement.API.Interface
         Task<ApiResponseModel<HiringTeamResponse>> SaveHiringTeam(HiringTeamRequest request);
         Task<ApiResponseModel<JobDetailResponse>> GetDetailedJobInfo();
         Task<ApiResponseModel<List<JobPipelineCandidateDto>>> GetJobPipelineCandidates(string id);
-        Task<ApiResponseModel<List<UnifiedTimelineDto>>> GetJobTimeline(string id);
+        Task<ApiResponseModel<List<UnifiedTimelineDto>>> GetJobTimeline(string id, int pageNumber = 1, int pageSize = 5);
         Task<ApiResponseModel<List<HiringTeamDetailDto>>> GetJobHiringTeam(string id);
         Task<ApiResponseModel<bool>> SaveScreeningQuestions(long jobId, List<string> questions);
         Task<ApiResponseModel<List<string>>> GetScreeningQuestions(long jobId);
-        Task<ApiResponseModel<List<JobBoostPackageDto>>> GetBoostPackagesAsync();
+        Task<ApiResponseModel<List<JobNoteDto>>> GetJobNotes(string jobId);
+        Task<ApiResponseModel<bool>> AddJobNote(string jobId, string noteText, string createdBy);
+        Task<ApiResponseModel<bool>> DeleteJobNote(string jobId, long noteId);
     }
 }

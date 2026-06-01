@@ -15,7 +15,6 @@ export interface JobListItem {
   postedDate: string;
   priority: string;
   hiringManager: string;
-  isBoosted?: boolean;
 }
 
 const jobService = {
@@ -76,11 +75,6 @@ const jobService = {
 
   getScreeningQuestions: async (jobId: string | number): Promise<ApiResponse<string[]>> => {
     const response = await apiClient.get<ApiResponse<string[]>>(`Job/GetScreeningQuestions/${jobId}`);
-    return response.data;
-  },
-
-  getBoostPackages: async (): Promise<ApiResponse<any[]>> => {
-    const response = await apiClient.get<ApiResponse<any[]>>('Job/boost-packages');
     return response.data;
   }
 };

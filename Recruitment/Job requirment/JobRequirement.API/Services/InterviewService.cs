@@ -60,7 +60,30 @@ namespace JobRequirement.API.Services
         {
             try
             {
-                string query = $"EXEC USP_GetInterviewById @Id=N'{id.Replace("'", "''")}'";
+                string query;
+                if (Guid.TryParse(id, out Guid parsedGuid))
+                {
+                    query = $"EXEC USP_GetInterviewById @Guid='{parsedGuid}'";
+                }
+                else
+                {
+                    if (long.TryParse(id, out long numericId))
+                    {
+                        var dt = await _gf.GetDataTableFromQueryAsync($"SELECT CAST(Guid AS NVARCHAR(36)) AS GuidStr FROM Tracket_Master_Interview WHERE InterviewId = {numericId}");
+                        if (dt != null && dt.Rows.Count > 0 && Guid.TryParse(dt.Rows[0]["GuidStr"]?.ToString(), out Guid resolvedGuid))
+                        {
+                            query = $"EXEC USP_GetInterviewById @Guid='{resolvedGuid}'";
+                        }
+                        else
+                        {
+                            return new ApiResponseModel<InterviewResponse> { Success = false, Message = "Interview not found", StatusCode = 404 };
+                        }
+                    }
+                    else
+                    {
+                        return new ApiResponseModel<InterviewResponse> { Success = false, Message = "Invalid ID format", StatusCode = 400 };
+                    }
+                }
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
 
                 if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
@@ -77,6 +100,13 @@ namespace JobRequirement.API.Services
                 {
                     var list = DataRowToObject.CreateListFromTable<InterviewResponse>(ds.Tables[1]);
                     details = list.FirstOrDefault();
+                    if (details != null)
+                    {
+                        details.RepeatTypes = ds.Tables.Count > 2 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]) : new List<LookupItemDto>();
+                        details.Locations = ds.Tables.Count > 3 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]) : new List<LookupItemDto>();
+                        details.Candidates = ds.Tables.Count > 4 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[4]) : new List<LookupItemDto>();
+                        details.Jobs = ds.Tables.Count > 5 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[5]) : new List<LookupItemDto>();
+                    }
                 }
 
                 return new ApiResponseModel<InterviewResponse>
@@ -183,6 +213,7 @@ namespace JobRequirement.API.Services
                     lookups.Locations = ds.Tables.Count > 2 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]) : new List<LookupItemDto>();
                     lookups.Candidates = ds.Tables.Count > 3 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]) : new List<LookupItemDto>();
                     lookups.Jobs = ds.Tables.Count > 4 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[4]) : new List<LookupItemDto>();
+                    lookups.Interviewers = ds.Tables.Count > 5 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[5]) : new List<LookupItemDto>();
                 }
 
                 return new ApiResponseModel<InterviewLookupsDto>

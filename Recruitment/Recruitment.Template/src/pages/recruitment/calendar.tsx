@@ -18,11 +18,15 @@ import { Switch } from '@/components/ui/switch'
 import {
   Plus, Video, Clock, Phone,
   Calendar, Users, CheckSquare, UserPlus, AlertCircle, MessageSquare,
-  ChevronDown, Loader2,
+  ChevronDown, Loader2, Pencil,
+  Mail, MapPin, Briefcase, GraduationCap, Star, ExternalLink, CheckCircle2, ArrowRight, Link as LinkIcon
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import calendarService from '@/Recruitment.API/master/calendarService'
+import candidateService from '@/Recruitment.API/master/candidateService'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 /* ── Legend ─────────────────────────────────────────────────────────────── */
 function LegendDot({ color, label, checked, onToggle }: { color: string; label: string; checked: boolean; onToggle: () => void }) {
@@ -35,24 +39,7 @@ function LegendDot({ color, label, checked, onToggle }: { color: string; label: 
   )
 }
 
-/* ── Colors ─────────────────────────────────────────────────────────────── */
-const COLORS: Record<string, string> = {
-  interview: '#3b82f6',
-  appointment: '#8b5cf6',
-  todo: '#f59e0b',
-  onboarding: '#10b981',
-  deadline: '#ef4444',
-  meeting: '#ec4899',
-}
-
-const EVENT_TYPES = [
-  { key: 'interview', label: 'Interview', icon: Users, color: COLORS.interview },
-  { key: 'appointment', label: 'Appointment', icon: Video, color: COLORS.appointment },
-  { key: 'todo', label: 'Todo', icon: CheckSquare, color: COLORS.todo },
-  { key: 'onboarding', label: 'Onboarding', icon: UserPlus, color: COLORS.onboarding },
-  { key: 'deadline', label: 'Deadline', icon: AlertCircle, color: COLORS.deadline },
-  { key: 'meeting', label: 'Meeting', icon: MessageSquare, color: COLORS.meeting },
-]
+import { CreateEventForm, EVENT_TYPES, COLORS } from '@/components/recruitment/CreateEventForm'
 
 
 function fmtDuration(start: Date, end: Date) {
@@ -62,343 +49,402 @@ function fmtDuration(start: Date, end: Date) {
 
 
 
+const parseNumericId = (id: string | number): number => {
+  if (typeof id === 'number') return id;
+  const match = id ? id.toString().match(/\d+$/) : null;
+  return match ? Number(match[0]) : 0;
+};
+
+const parseEventIdString = (id: string | number): string => {
+  if (!id) return '';
+  const str = id.toString();
+  const match = str.match(/^[a-zA-Z]+_(.+)$/);
+  return match ? match[1] : str;
+};
+
+const STAGE_COLORS: Record<string, string> = {
+  applied: '#3b82f6',
+  screening: '#f59e0b',
+  'phone interview': '#6da815',
+  'technical round': '#00bcd4',
+  'hr round': '#e91e63',
+  'final interview': '#8b5cf6',
+  offer: '#f97316',
+  hired: '#10b981',
+  rejected: '#ef4444',
+}
+
+function Stars({ count, max = 5 }: { count: number; max?: number }) {
+  return (
+    <div className="flex gap-0.5">
+      {Array.from({ length: max }, (_, i) => (
+        <Star key={i} className={cn('h-3 w-3', i < count ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30')} />
+      ))}
+    </div>
+  )
+}
+
+function DetailField({ icon: Icon, label, value, isLink }: {
+  icon: React.ComponentType<{ className?: string }>; label: string; value: string; isLink?: boolean
+}) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-muted">
+        <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-semibold">{label}</p>
+        {isLink && value ? (
+          <a href={value.startsWith('http') ? value : `mailto:${value}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline truncate block">{value}</a>
+        ) : (
+          <p className="text-xs font-medium mt-0.5 truncate">{value || '—'}</p>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: FullCalendarEvent) => void }) {
+  const [detailedEvent, setDetailedEvent] = useState<any>(null)
+  const [candidateData, setCandidateData] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [activeTab, setActiveTab] = useState('details')
+
   const end = event.end ?? new Date(event.start.getTime() + 3600000)
   const typeInfo = EVENT_TYPES.find((t) => t.key === (event as any).type) || EVENT_TYPES[0]
 
-  return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center justify-between px-5 py-4 border-b">
-        <h2 className="text-base font-semibold">Event Details</h2>
-        <Button variant="ghost" size="icon" onClick={() => onEdit(event)}><Plus className="h-4 w-4 rotate-45" /></Button>
-      </div>
-      <ScrollArea className="flex-1">
-        <div className="px-5 py-4 space-y-5">
-          <div>
-            <Badge className="text-[10px] mb-2" style={{ backgroundColor: typeInfo.color, color: '#fff' }}>{typeInfo.label}</Badge>
-            <h3 className="text-sm font-semibold">{event.title}</h3>
-            <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{format(event.start, 'EEE, MMM d, yyyy')}</span>
-              <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{format(event.start, 'hh:mm a')} - {format(end, 'hh:mm a')}</span>
-              <Badge variant="outline" className="text-[10px]">{fmtDuration(event.start, end)}</Badge>
-            </div>
-          </div>
-          {event.description && <><Separator /><div><p className="text-xs font-semibold mb-1">Description</p><p className="text-xs text-muted-foreground">{event.description}</p></div></>}
-          <Separator />
-          <div className="flex gap-2">
-            <Button size="sm" className="flex-1 text-xs"><Video className="mr-1.5 h-3.5 w-3.5" />Join Call</Button>
-            <Button variant="outline" size="sm" className="flex-1 text-xs"><Phone className="mr-1.5 h-3.5 w-3.5" />Notify</Button>
-          </div>
-        </div>
-      </ScrollArea>
-    </div>
-  )
-}
-
-
-function CreateEventForm({ type, onSave, onClose, initialEvent }: { type: string; onSave: (e: any) => void; onClose: () => void; initialEvent?: FullCalendarEvent }) {
-  const typeInfo = EVENT_TYPES.find((t) => t.key === type) || EVENT_TYPES[0]
-  const Icon = typeInfo.icon
-
-  const [title, setTitle] = useState(initialEvent?.title || '')
-  const [date, setDate] = useState<Date | undefined>(initialEvent?.start || new Date())
-  const [startTimeValue, setStartTimeValue] = useState<any>(initialEvent?.start ? { hours: initialEvent.start.getHours(), minutes: initialEvent.start.getMinutes() } : { hours: 9, minutes: 0 })
-  const [endTimeValue, setEndTimeValue] = useState<any>(initialEvent?.end ? { hours: initialEvent.end.getHours(), minutes: initialEvent.end.getMinutes() } : { hours: 10, minutes: 0 })
-  const [description, setDescription] = useState(initialEvent?.description || '')
-  const [candidate, setCandidate] = useState('')
-  const [job, setJob] = useState('')
-  const [location, setLocation] = useState('video')
-  const [assignee, setAssignee] = useState('')
-  const [priority, setPriority] = useState('medium')
-  const [allDay, setAllDay] = useState(initialEvent?.allDay || false)
-  const [multiDay, setMultiDay] = useState(false)
-  const [endDate, setEndDate] = useState<Date | undefined>(initialEvent?.end || undefined)
-  const [recurrence, setRecurrence] = useState('none')
-
-  // NEW: State for lookups
-  const [lookups, setLookups] = useState<any>(null)
-  const [loadingLookups, setLoadingLookups] = useState(false)
-
   useEffect(() => {
-    const fetchLookups = async () => {
-      setLoadingLookups(true)
+    const loadDetails = async () => {
+      setLoading(true)
       try {
-        console.log(`Fetching lookups for ${type}...`);
-        const res = await calendarService.getLookups(type)
-        console.log(`Lookups for ${type}:`, res);
-        if (res.success) {
-          setLookups(res.data)
+        const eventType = (event as any).type
+        const eventId = eventType === 'interview' ? parseEventIdString(event.id) : parseNumericId(event.id)
+        
+        const resEvent = await calendarService.getEventDetails(eventType, eventId)
+        if (resEvent.success && resEvent.data) {
+          setDetailedEvent(resEvent.data)
+          
+          const candidateId = resEvent.data.candidateId || resEvent.data.employeeId
+          if (candidateId) {
+            const resCandidate = await candidateService.getById(candidateId)
+            if (resCandidate.success) {
+              setCandidateData(resCandidate.data)
+              setActiveTab('candidate')
+            }
+          }
         }
       } catch (error) {
-        console.error(`Failed to fetch lookups for ${type}`, error)
+        console.error("Failed to load event details:", error)
       } finally {
-        setLoadingLookups(false)
+        setLoading(false)
       }
     }
-    fetchLookups()
-  }, [type])
+    
+    if (event?.id) loadDetails()
+  }, [event])
 
-  const handleSave = () => {
-    if (!title.trim()) { toast.error('Title is required'); return }
-    if (!date) { toast.error('Date is required'); return }
-    if (multiDay && !endDate) { toast.error('End date is required for multi-day events'); return }
-
-    const start = new Date(date)
-    let end: Date
-
-    if (multiDay && endDate) {
-      start.setHours(0, 0, 0, 0)
-      end = new Date(endDate); end.setHours(23, 59, 59, 999)
-    } else {
-      start.setHours(startTimeValue?.hours || 9, startTimeValue?.minutes || 0, 0, 0)
-      end = new Date(date); end.setHours(endTimeValue?.hours || 10, endTimeValue?.minutes || 0, 0, 0)
-    }
-
-    const fmtTime = (v: any) => v ? `${String(v.hours).padStart(2, '0')}:${String(v.minutes).padStart(2, '0')}` : '00:00'
-
-    // Prepare data based on specific event type needs
-    let eventData: any = {
-      id: initialEvent?.id || 0,
-      title,
-      description,
-      allDay: allDay || multiDay,
-      candidateId: candidate ? Number(candidate) : null,
-      jobId: job ? Number(job) : null,
-      location,
-      priority,
-      assignee
-    }
-
-    if (type === 'interview') {
-      eventData = {
-        ...eventData,
-        interviewId: initialEvent?.id && !isNaN(Number(initialEvent.id)) ? Number(initialEvent.id) : 0,
-        interviewDate: start.toISOString(),
-        startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue)
-      }
-    } else if (type === 'deadline') {
-      eventData = {
-        ...eventData,
-        deadlineId: initialEvent?.id && !isNaN(Number(initialEvent.id)) ? Number(initialEvent.id) : 0,
-        deadlineDate: start.toISOString(),
-        startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue)
-      }
-    } else if (type === 'meeting') {
-      eventData = {
-        ...eventData,
-        meetingId: initialEvent?.id && !isNaN(Number(initialEvent.id)) ? Number(initialEvent.id) : 0,
-        meetingDate: start.toISOString(),
-        startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue),
-        attendees: assignee,
-        meetingLink: '' // Could add a state for this if needed
-      }
-    } else if (type === 'onboarding') {
-      eventData = {
-        ...eventData,
-        onboardingId: initialEvent?.id && !isNaN(Number(initialEvent.id)) ? Number(initialEvent.id) : 0,
-        onboardingDate: start.toISOString(),
-        startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue),
-        departmentName: '' // Could add a state for this if needed
-      }
-    } else if (type === 'todo') {
-      eventData = {
-        ...eventData,
-        todoId: initialEvent?.id && !isNaN(Number(initialEvent.id)) ? Number(initialEvent.id) : 0,
-        todoDate: start.toISOString(),
-        startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue),
-        relatedJobId: job ? Number(job) : null
-      }
-    } else {
-      eventData = {
-        ...eventData,
-        appointmentId: initialEvent?.id && !isNaN(Number(initialEvent.id)) ? Number(initialEvent.id) : 0,
-        appointmentDate: start.toISOString(),
-        startDateTime: start.toISOString(),
-        endDateTime: end.toISOString(),
-        startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue),
-        category: type
-      }
-    }
-
-    onSave(eventData)
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full space-y-3 p-10">
+        <Loader2 className="h-6 w-6 animate-spin text-primary opacity-40" />
+        <p className="text-xs text-muted-foreground animate-pulse">Fetching event context...</p>
+      </div>
+    )
   }
 
+  const eventType = (event as any).type
+  const isInterview = eventType === 'interview'
+  const isMeeting = eventType === 'meeting'
+  const isTodo = eventType === 'todo'
+  const isOnboarding = eventType === 'onboarding'
+  const isDeadline = eventType === 'deadline'
+
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center gap-3 px-5 py-4 border-b" style={{ backgroundColor: `${typeInfo.color}08` }}>
-        <div className="h-9 w-9 rounded-lg flex items-center justify-center" style={{ backgroundColor: `${typeInfo.color}20` }}>
-          <Icon className="h-4 w-4" style={{ color: typeInfo.color }} />
-        </div>
-        <div className="flex-1">
-          <h2 className="text-sm font-semibold">New {typeInfo.label}</h2>
-          <p className="text-[10px] text-muted-foreground">Fill in the details below</p>
-        </div>
-        {loadingLookups && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
-      </div>
-
-      <ScrollArea className="flex-1">
-        <div className="px-5 py-4 space-y-4">
-          {/* Title */}
-          <div className="space-y-1.5"><Label className="text-xs">Title *</Label><Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`e.g., ${type === 'interview' ? 'Technical Interview - John' : type === 'meeting' ? 'Weekly Standup' : type === 'todo' ? 'Review applications' : type === 'deadline' ? 'Offer deadline' : type === 'onboarding' ? 'New hire orientation' : 'Consultation call'}`} /></div>
-
-          {/* Date */}
-          <div className={cn('grid gap-3', multiDay ? 'grid-cols-2' : 'grid-cols-1')}>
-            <div className="space-y-1.5"><Label className="text-xs">{multiDay ? 'Start Date *' : 'Date *'}</Label><DatePicker value={date} onValueChange={setDate} placeholder="Pick date" minDate={new Date()} /></div>
-            {multiDay && <div className="space-y-1.5"><Label className="text-xs">End Date *</Label><DatePicker value={endDate} onValueChange={setEndDate} placeholder="End date" minDate={date || new Date()} /></div>}
-          </div>
-
-          {/* Start + End time */}
-          {!allDay && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label className="text-xs">Start Time</Label><TimePicker value={startTimeValue} onValueChange={setStartTimeValue} /></div>
-              <div className="space-y-1.5"><Label className="text-xs">End Time</Label><TimePicker value={endTimeValue} onValueChange={setEndTimeValue} /></div>
+    <div className="flex flex-col h-full bg-background text-foreground">
+      {/* Event Header */}
+      <div className="shrink-0 px-5 py-4 border-b" style={{ background: `linear-gradient(135deg, ${typeInfo.color}12, ${typeInfo.color}06)` }}>
+        <div className="flex items-start justify-between">
+          <div>
+            <Badge className="text-[10px] px-2 mb-1.5" style={{ backgroundColor: typeInfo.color, color: '#fff' }}>{typeInfo.label}</Badge>
+            <h3 className="text-base font-bold tracking-tight leading-tight">{event.title}</h3>
+            <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{format(event.start, 'EEE, MMM d')}</span>
+              <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{format(event.start, 'h:mm a')} - {format(end, 'h:mm a')}</span>
             </div>
-          )}
-
-          {/* Toggles */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2"><Switch checked={allDay} onCheckedChange={setAllDay} /><Label className="text-xs">All day</Label></div>
-            <div className="flex items-center gap-2"><Switch checked={multiDay} onCheckedChange={(c) => { setMultiDay(c); if (c) setAllDay(true) }} /><Label className="text-xs">Multi-day</Label></div>
+            {/* Job name chip under title */}
+            {detailedEvent?.jobName && (
+              <div className="flex items-center gap-1.5 mt-2">
+                <Briefcase className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground font-medium">{detailedEvent.jobName}</span>
+              </div>
+            )}
           </div>
-
-          {/* Recurrence */}
-          <div className="space-y-1.5">
-            <Label className="text-xs">Repeat</Label>
-            <Select value={recurrence} onValueChange={setRecurrence}>
-              <SelectTrigger><SelectValue placeholder="Select repeat" /></SelectTrigger>
-              <SelectContent>
-                {lookups?.repeatTypes?.map((r: any) => (
-                  <SelectItem key={r.id} value={r.id.toString()}>{r.name}</SelectItem>
-                ))}
-                {(!lookups?.repeatTypes || lookups.repeatTypes.length === 0) && (
-                  <>
-                    <SelectItem value="none">Does not repeat</SelectItem>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="biweekly">Every 2 weeks</SelectItem>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                    <SelectItem value="yearly">Yearly</SelectItem>
-                    <SelectItem value="weekdays">Every weekday (Mon-Fri)</SelectItem>
-                  </>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Dynamic Dropdowns based on Lookups */}
-          {(type === 'interview' || type === 'appointment') && (
-            <>
-              <Separator />
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5"><Label className="text-xs">Candidate</Label>
-                  <Select value={candidate} onValueChange={setCandidate}>
-                    <SelectTrigger><SelectValue placeholder="Select candidate" /></SelectTrigger>
-                    <SelectContent>
-                      {lookups?.candidates?.map((c: any) => (
-                        <SelectItem key={c.id || c.candidateId} value={(c.id || c.candidateId).toString()}>{c.name || c.candidateName}</SelectItem>
-                      ))}
-                      {(!lookups?.candidates || lookups.candidates.length === 0) && <SelectItem value="none" disabled>No candidates found</SelectItem>}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5"><Label className="text-xs">Job Position</Label>
-                  <Select value={job} onValueChange={setJob}>
-                    <SelectTrigger><SelectValue placeholder="Select job" /></SelectTrigger>
-                    <SelectContent>
-                      {lookups?.jobPositions?.map((j: any) => (
-                        <SelectItem key={j.id || j.jobId} value={(j.id || j.jobId).toString()}>{j.name || j.jobTitle || j.title}</SelectItem>
-                      ))}
-                      {(!lookups?.jobPositions || lookups.jobPositions.length === 0) && <SelectItem value="none" disabled>No jobs found</SelectItem>}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="space-y-1.5"><Label className="text-xs">Location</Label>
-                <Select value={location} onValueChange={setLocation}>
-                  <SelectTrigger><SelectValue placeholder="Select location" /></SelectTrigger>
-                  <SelectContent>
-                    {lookups?.locations?.map((l: any) => (
-                      <SelectItem key={l.id} value={l.id.toString()}>{l.name}</SelectItem>
-                    ))}
-                    {(!lookups?.locations || lookups.locations.length === 0) && (
-                      <>
-                        <SelectItem value="video">Video Call</SelectItem>
-                        <SelectItem value="in-person">In-Person</SelectItem>
-                        <SelectItem value="phone">Phone Call</SelectItem>
-                      </>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          )}
-
-          {type === 'todo' && (
-            <>
-              <Separator />
-              <div className="space-y-1.5"><Label className="text-xs">Priority</Label>
-                <Select value={priority} onValueChange={setPriority}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="low">Low</SelectItem><SelectItem value="medium">Medium</SelectItem><SelectItem value="high">High</SelectItem></SelectContent></Select>
-              </div>
-              <div className="space-y-1.5"><Label className="text-xs">Related Job</Label>
-                <Select value={job} onValueChange={setJob}>
-                  <SelectTrigger><SelectValue placeholder="Link to a job (optional)" /></SelectTrigger>
-                  <SelectContent>
-                    {lookups?.jobs?.map((j: any) => (
-                      <SelectItem key={j.jobId || j.id} value={(j.jobId || j.id).toString()}>{j.name || j.jobTitle || j.title}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          )}
-
-          {type === 'onboarding' && (
-            <>
-              <Separator />
-              <div className="space-y-1.5"><Label className="text-xs">New Hire</Label>
-                <Select value={candidate} onValueChange={setCandidate}>
-                  <SelectTrigger><SelectValue placeholder="Select employee" /></SelectTrigger>
-                  <SelectContent>
-                    {lookups?.newHires?.map((e: any) => (
-                      <SelectItem key={e.id || e.employeeId} value={(e.id || e.employeeId).toString()}>{e.name || e.employeeName}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          )}
-
-          {type === 'meeting' && (
-            <>
-              <Separator />
-              <div className="space-y-1.5"><Label className="text-xs">Attendees</Label><Input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="e.g., Sneha, Amit, Kavita" /></div>
-              <div className="space-y-1.5"><Label className="text-xs">Meeting Link</Label><Input placeholder="https://meet.google.com/..." /></div>
-            </>
-          )}
-
-          <Separator />
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between"><Label className="text-xs">Description</Label><span className={cn('text-[10px]', description.length > 500 ? 'text-destructive' : 'text-muted-foreground')}>{description.length}/500</span></div>
-            <RichEditor variant="rich" value={description} onChange={(v) => { if (v.replace(/<[^>]*>/g, '').length <= 500) setDescription(v) }} placeholder="Add details..." />
-          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={() => onEdit(event)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
         </div>
-      </ScrollArea>
-
-      {/* Footer */}
-      <div className="border-t px-5 py-3 flex gap-2">
-        <Button variant="outline" className="flex-1" onClick={onClose}>Cancel</Button>
-        <Button className="flex-1" onClick={handleSave} style={{ backgroundColor: typeInfo.color }}>Create {typeInfo.label}</Button>
       </div>
-    </div>
+
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+        <div className="px-5 pt-3 shrink-0">
+          <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-9 p-0 space-x-4">
+            <TabsTrigger value="details" className="text-xs rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 pb-2">Event Info</TabsTrigger>
+            {candidateData && (
+              <>
+                <TabsTrigger value="candidate" className="text-xs rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 pb-2">Candidate Profile</TabsTrigger>
+                <TabsTrigger value="history" className="text-xs rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-1 pb-2">Pipeline History</TabsTrigger>
+              </>
+            )}
+          </TabsList>
+        </div>
+
+        <ScrollArea className="flex-1">
+          {/* ── EVENT INFO TAB ─────────────────────────────── */}
+          <TabsContent value="details" className="mt-0 p-5 space-y-4">
+            {event.description && (
+              <div>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-1">Description</p>
+                <p className="text-xs leading-relaxed text-muted-foreground" dangerouslySetInnerHTML={{ __html: event.description }} />
+              </div>
+            )}
+
+            {/* Job Position — shown for all types */}
+            {detailedEvent?.jobName && (
+              <DetailField icon={Briefcase} label="Job Position" value={detailedEvent.jobName} />
+            )}
+
+            {/* INTERVIEW-SPECIFIC */}
+            {isInterview && detailedEvent?.interviewerName?.trim() && (
+              <DetailField icon={Users} label="Interviewer" value={detailedEvent.interviewerName.trim()} />
+            )}
+            {isInterview && (detailedEvent?.locationName || detailedEvent?.location) && (
+              <DetailField icon={MapPin} label="Location" value={detailedEvent.locationName || detailedEvent.location} />
+            )}
+
+            {/* APPOINTMENT-SPECIFIC */}
+            {!isInterview && (detailedEvent?.locationName || detailedEvent?.location) && (
+              <DetailField icon={MapPin} label="Location" value={detailedEvent.locationName || detailedEvent.location} />
+            )}
+
+            {/* MEETING-SPECIFIC */}
+            {isMeeting && detailedEvent?.meetingLink && (
+              <DetailField icon={Video} label="Meeting Link" value={detailedEvent.meetingLink} isLink />
+            )}
+            {isMeeting && detailedEvent?.attendees && (
+              <DetailField icon={Users} label="Attendees" value={detailedEvent.attendees} />
+            )}
+
+            {/* TODO-SPECIFIC */}
+            {isTodo && detailedEvent?.priority && (
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Priority:</span>
+                <Badge variant="outline" className={cn('text-[10px] px-2', {
+                  'border-red-400 text-red-600': detailedEvent.priority?.toLowerCase() === 'high',
+                  'border-amber-400 text-amber-600': detailedEvent.priority?.toLowerCase() === 'medium',
+                  'border-green-400 text-green-600': detailedEvent.priority?.toLowerCase() === 'low',
+                })}>
+                  {detailedEvent.priority.charAt(0).toUpperCase() + detailedEvent.priority.slice(1)}
+                </Badge>
+              </div>
+            )}
+
+            {/* ONBOARDING-SPECIFIC */}
+            {isOnboarding && detailedEvent?.departmentName && (
+              <DetailField icon={GraduationCap} label="Department" value={detailedEvent.departmentName} />
+            )}
+
+            {/* DEADLINE-SPECIFIC */}
+            {isDeadline && detailedEvent?.relatedTo && (
+              <DetailField icon={AlertCircle} label="Related To" value={detailedEvent.relatedTo} />
+            )}
+
+            <Separator className="my-1" />
+
+            {/* Candidate quick-link */}
+            {candidateData && (
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-muted/30 border cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActiveTab('candidate')}>
+                <Avatar className="h-8 w-8 border">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                    {candidateData.headInitials || candidateData.initials || '??'}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold truncate">{candidateData.firstName} {candidateData.lastName}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{candidateData.currentStage || 'Applied'} · {candidateData.totalExperience || '0'} yrs exp</p>
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              {isMeeting && detailedEvent?.meetingLink && (
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => window.open(detailedEvent.meetingLink, '_blank')}>
+                  <Video className="mr-1.5 h-3.5 w-3.5" />Join Call
+                </Button>
+              )}
+              <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => toast.success('Notification sent successfully')}>
+                <Phone className="mr-1.5 h-3.5 w-3.5" />Notify
+              </Button>
+            </div>
+          </TabsContent>
+
+          {/* ── CANDIDATE PROFILE TAB ──────────────────────── */}
+          {candidateData && (
+            <TabsContent value="candidate" className="mt-0 p-5 space-y-5">
+              <div className="flex items-center gap-3">
+                <Avatar className="h-12 w-12 border shadow-sm">
+                  <AvatarFallback className="bg-primary/10 text-primary font-bold text-base">
+                    {candidateData.headInitials || candidateData.initials || ''}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h4 className="text-sm font-bold truncate">{candidateData.firstName} {candidateData.lastName}</h4>
+                    <Badge className="text-[9px] px-1.5 py-0.5" style={{ backgroundColor: STAGE_COLORS[candidateData.currentStage?.toLowerCase() || 'applied'] || '#6b7280', color: '#fff' }}>
+                      {candidateData.currentStage || 'Applied'}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5 truncate">{candidateData.currentJobTitle || 'Candidate'}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 bg-muted/20 p-3 rounded-lg border">
+                <div className="text-center border-r">
+                  <p className="text-[10px] text-muted-foreground font-semibold">RATING</p>
+                  <div className="flex justify-center mt-1"><Stars count={candidateData.rating || 0} /></div>
+                </div>
+                <div className="text-center">
+                  <p className="text-[10px] text-muted-foreground font-semibold">EXPERIENCE</p>
+                  <p className="text-xs font-bold mt-0.5">{candidateData.totalExperience || '0'} Years</p>
+                </div>
+              </div>
+
+              <div className="space-y-3.5">
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Contact & Job Information</p>
+                <div className="grid grid-cols-1 gap-3">
+                  <DetailField icon={Mail} label="Email" value={candidateData.email} isLink />
+                  <DetailField icon={Phone} label="Phone" value={candidateData.phone} />
+                  {detailedEvent?.jobName && (
+                    <DetailField icon={Briefcase} label="Applied For" value={detailedEvent.jobName} />
+                  )}
+                  {candidateData.expectedSalary && (
+                    <DetailField icon={Star} label="Expected Salary" value={`₹ ${candidateData.expectedSalary.toLocaleString()}`} />
+                  )}
+                  {candidateData.linkedInUrl && (
+                    <DetailField icon={LinkIcon} label="LinkedIn Profile" value={candidateData.linkedInUrl} isLink />
+                  )}
+                </div>
+              </div>
+
+              {/* Work Experience History */}
+              {candidateData.experience?.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Work Experience</p>
+                  <div className="space-y-2.5">
+                    {candidateData.experience.slice(0, 3).map((exp: any, i: number) => (
+                      <div key={i} className="flex gap-2.5 p-2.5 rounded-lg bg-muted/20 border">
+                        <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded bg-primary/10">
+                          <Briefcase className="h-3.5 w-3.5 text-primary" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate">{exp.jobTitle}</p>
+                          <p className="text-[10px] text-muted-foreground truncate">{exp.company}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {exp.fromDate ? format(new Date(exp.fromDate), 'MMM yyyy') : ''} –{' '}
+                            {exp.isCurrent ? 'Present' : (exp.toDate ? format(new Date(exp.toDate), 'MMM yyyy') : '')}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Education */}
+              {candidateData.highestQualification && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Education</p>
+                  <div className="flex gap-2.5 p-2.5 rounded-lg bg-muted/20 border">
+                    <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded bg-primary/10">
+                      <GraduationCap className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold">{candidateData.highestQualification}</p>
+                      {candidateData.locationName && <p className="text-[10px] text-muted-foreground">{candidateData.locationName}</p>}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Skills */}
+              {candidateData.skills?.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Skills</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {candidateData.skills.slice(0, 8).map((skill: string, i: number) => (
+                      <Badge key={i} variant="secondary" className="text-[10px] px-2 py-0.5">{skill}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                {candidateData.email && (
+                  <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => window.open(`mailto:${candidateData.email}`)}>
+                    <Mail className="mr-1.5 h-3.5 w-3.5" />Email
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => window.open(`/recruitment/candidates/${candidateData.candidateId || candidateData.id}`, '_blank')}>
+                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" />Full Profile
+                </Button>
+              </div>
+            </TabsContent>
+          )}
+
+          {/* ── PIPELINE HISTORY TAB ───────────────────────── */}
+          {candidateData && (
+            <TabsContent value="history" className="mt-0 p-5 space-y-4">
+              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-2">Stage Evaluation & Comments</p>
+              {candidateData.evaluationHistory?.length > 0 ? (
+                <div className="space-y-3">
+                  {candidateData.evaluationHistory.slice(0, 5).map((hist: any, i: number) => (
+                    <div key={i} className="relative pl-5 border-l-2 border-muted last:border-l-0 pb-3">
+                      <div className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-primary" />
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold capitalize">{hist.stageName}</span>
+                        <span className="text-[9px] text-muted-foreground">{hist.timestamp ? format(new Date(hist.timestamp), 'MMM d, yyyy') : 'Just now'}</span>
+                      </div>
+                      {hist.feedback && (
+                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{hist.feedback}</p>
+                      )}
+                      {hist.notes?.map((n: any) => (
+                        <div key={n.noteId} className="rounded-md bg-muted/40 p-2 mt-1.5 text-[11px] leading-relaxed">
+                          <p>{n.noteText}</p>
+                          <p className="text-[9px] text-muted-foreground mt-0.5">{n.createdBy} · {format(new Date(n.createdDate), 'MMM d h:mm a')}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <CheckCircle2 className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                  <p className="text-xs text-muted-foreground">No pipeline history yet</p>
+                </div>
+              )}
+            </TabsContent>
+          )}
+        </ScrollArea>
+      </Tabs>
+    </div> 
+
   )
 }
+
+
+
 
 /* ══════════════════════════════════════════════════════════════════════════
    MAIN PAGE
@@ -442,7 +488,9 @@ export default function CalendarPage() {
           color: e.colorCode,
           allDay: e.allDay,
           description: e.description || '',
-          type: e.categoryType as any
+          type: e.categoryType as any,
+          candidateId: (e as any).candidateId,
+          jobId: (e as any).jobId
         }))
         setEvents(mapped)
       }
@@ -479,6 +527,36 @@ export default function CalendarPage() {
       console.log(`Save response for ${type}:`, res);
 
       if (res.success) {
+        // Sync event update/creation with candidate pipeline activity timeline notes
+        if (eventData.candidateId) {
+          try {
+            console.log(`Syncing event to candidate ${eventData.candidateId} notes...`);
+            const candRes = await candidateService.getById(eventData.candidateId);
+            if (candRes.success && candRes.data) {
+              const stageId = candRes.data.stageId || 1; // Fallback to 1 (Applied)
+              
+              const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
+              const eventDate = eventData.interviewDate || eventData.meetingDate || eventData.onboardingDate || eventData.todoDate || eventData.deadlineDate || eventData.appointmentDate || eventData.startDateTime;
+              const eventTime = eventData.startTime;
+              
+              const actionLabel = selectedEvent ? 'Updated' : 'Scheduled';
+              const noteText = `[${actionLabel} Event] ${typeLabel}: ${eventData.title}` +
+                (eventDate ? ` on ${new Date(eventDate).toLocaleDateString()}` : '') +
+                (eventTime ? ` at ${eventTime}` : '');
+
+              await candidateService.addNote({
+                candidateId: Number(eventData.candidateId),
+                stageId,
+                noteText,
+                createdBy: 'Admin'
+              });
+              console.log('Successfully synced event to candidate notes.');
+            }
+          } catch (logErr) {
+            console.error('Failed to log event in candidate history:', logErr);
+          }
+        }
+
         toast.success(selectedEvent ? 'Event updated' : 'Event created')
         setCreateType(null)
         setSelectedEvent(null)
@@ -548,21 +626,16 @@ export default function CalendarPage() {
             />
           </div>
 
-          {/* Detail overlay */}
-          <Sheet open={!!selectedEvent && !createType} onOpenChange={(o) => { if (!o) setSelectedEvent(null) }}>
-            <SheetContent side="right" className="w-[400px] sm:max-w-[400px] p-0">
-              <SheetTitle className="sr-only">Event Details</SheetTitle>
-              <SheetDescription className="sr-only">Details of the selected calendar event</SheetDescription>
-              {selectedEvent && <EventDetail event={selectedEvent} onEdit={handleEditClick} />}
-            </SheetContent>
-          </Sheet>
-
-          {/* Create overlay */}
-          <Sheet open={!!createType} onOpenChange={(o) => { if (!o) { setCreateType(null); setSelectedEvent(null); } }}>
-            <SheetContent side="right" className="w-[420px] sm:max-w-[420px] p-0">
-              <SheetTitle className="sr-only">Create or Edit Event</SheetTitle>
-              <SheetDescription className="sr-only">Form to create or edit a calendar event</SheetDescription>
-              {createType && <CreateEventForm type={createType} onSave={handleSaveEvent} onClose={() => { setCreateType(null); setSelectedEvent(null); }} initialEvent={selectedEvent || undefined} />}
+          {/* Unified Event details and Edit/Create overlay */}
+          <Sheet open={!!selectedEvent || !!createType} onOpenChange={(o) => { if (!o) { setSelectedEvent(null); setCreateType(null); } }}>
+            <SheetContent side="right" className={cn(createType ? "w-[420px] sm:max-w-[420px]" : "w-[400px] sm:max-w-[400px]", "p-0")}>
+              <SheetTitle className="sr-only">{createType ? "Create or Edit Event" : "Event Details"}</SheetTitle>
+              <SheetDescription className="sr-only">{createType ? "Form to create or edit a calendar event" : "Details of the selected calendar event"}</SheetDescription>
+              {createType ? (
+                <CreateEventForm type={createType} onSave={handleSaveEvent} onClose={() => { setCreateType(null); setSelectedEvent(null); }} initialEvent={selectedEvent || undefined} />
+              ) : selectedEvent ? (
+                <EventDetail event={selectedEvent} onEdit={handleEditClick} />
+              ) : null}
             </SheetContent>
           </Sheet>
         </div>

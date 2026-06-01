@@ -128,6 +128,7 @@ export const router = createBrowserRouter([
       { path: '/careers/jobs/:id', lazy: () => import('@/pages/careers/job-view').then((m) => ({ Component: m.default })) },
       { path: '/careers/jobs/:id/apply', lazy: () => import('@/pages/careers/apply').then((m) => ({ Component: m.default })) },
       { path: '/careers/my-applications', lazy: () => import('@/pages/careers/my-applications').then((m) => ({ Component: m.default })) },
+      { path: '/careers/my-applications/:id', lazy: () => import('@/pages/careers/application-details').then((m) => ({ Component: m.default })) },
 
       // ── Ecosystem (public) ──
       { path: '/home', lazy: () => import('@/pages/ecosystem/index').then((m) => ({ Component: m.default })) },
@@ -165,7 +166,6 @@ export const router = createBrowserRouter([
       { path: '/candidate/certificates/:id', lazy: () => import('@/pages/candidate/certificate-view').then((m) => ({ Component: m.default })) },
       { path: '/candidate/cart', lazy: () => import('@/pages/candidate/cart').then((m) => ({ Component: m.default })) },
       { path: '/candidate/checkout', lazy: () => import('@/pages/candidate/checkout').then((m) => ({ Component: m.default })) },
-      { path: '/recruiter/checkout', lazy: () => import('@/pages/candidate/checkout').then((m) => ({ Component: m.default })) },
       { path: '/candidate/payment-callback', lazy: () => import('@/pages/candidate/payment-callback').then((m) => ({ Component: m.default })) },
       { path: '/candidate/notifications', lazy: () => import('@/pages/candidate/notifications').then((m) => ({ Component: m.default })) },
       { path: '/candidate/settings', lazy: () => import('@/pages/candidate/settings').then((m) => ({ Component: m.default })) },

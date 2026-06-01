@@ -74,16 +74,16 @@ BEGIN
             COALESCE(JSON_VALUE(value, '$.Name'), JSON_VALUE(value, '$.name'), JSON_VALUE(value, '$.stageName'), ''),
             COALESCE(JSON_VALUE(value, '$.Color'), JSON_VALUE(value, '$.color'), JSON_VALUE(value, '$.colorCode'), '#2196F3'),
             ISNULL(CAST(COALESCE(JSON_VALUE(value, '$.Order'), JSON_VALUE(value, '$.order'), JSON_VALUE(value, '$.orderIndex'), '0') AS INT), 0),
-            CAST(JSON_VALUE(value, '$.SlaHours') AS INT),
-            CAST(JSON_VALUE(value, '$.AutoRejectDays') AS INT),
-            CAST(ISNULL(JSON_VALUE(value, '$.RequireQuiz'), '0') AS BIT),
-            JSON_VALUE(value, '$.QuizId'),
-            CAST(ISNULL(JSON_VALUE(value, '$.RequireInterview'), '0') AS BIT),
-            JSON_VALUE(value, '$.InterviewType'),
-            CAST(ISNULL(JSON_VALUE(value, '$.RequireApproval'), '0') AS BIT),
-            JSON_VALUE(value, '$.Approver'),
-            CAST(ISNULL(JSON_VALUE(value, '$.AutoEmail'), '0') AS BIT),
-            JSON_VALUE(value, '$.EmailTemplate')
+            CAST(COALESCE(JSON_VALUE(value, '$.slaHours'), JSON_VALUE(value, '$.SlaHours')) AS INT),
+            CAST(COALESCE(JSON_VALUE(value, '$.autoRejectDays'), JSON_VALUE(value, '$.AutoRejectDays')) AS INT),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.requireQuiz'), JSON_VALUE(value, '$.RequireQuiz')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.quizId'), JSON_VALUE(value, '$.QuizId')),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.requireInterview'), JSON_VALUE(value, '$.RequireInterview')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.interviewType'), JSON_VALUE(value, '$.InterviewType')),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.requireApproval'), JSON_VALUE(value, '$.RequireApproval')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.approver'), JSON_VALUE(value, '$.Approver')),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.autoEmail'), JSON_VALUE(value, '$.AutoEmail')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.emailTemplate'), JSON_VALUE(value, '$.EmailTemplate'))
         FROM OPENJSON(@JsonData, '$.stages')
         UNION ALL
         SELECT 
@@ -91,16 +91,16 @@ BEGIN
             COALESCE(JSON_VALUE(value, '$.Name'), JSON_VALUE(value, '$.name'), JSON_VALUE(value, '$.stageName'), ''),
             COALESCE(JSON_VALUE(value, '$.Color'), JSON_VALUE(value, '$.color'), JSON_VALUE(value, '$.colorCode'), '#2196F3'),
             ISNULL(CAST(COALESCE(JSON_VALUE(value, '$.Order'), JSON_VALUE(value, '$.order'), JSON_VALUE(value, '$.orderIndex'), '0') AS INT), 0),
-            CAST(JSON_VALUE(value, '$.SlaHours') AS INT),
-            CAST(JSON_VALUE(value, '$.AutoRejectDays') AS INT),
-            CAST(ISNULL(JSON_VALUE(value, '$.RequireQuiz'), '0') AS BIT),
-            JSON_VALUE(value, '$.QuizId'),
-            CAST(ISNULL(JSON_VALUE(value, '$.RequireInterview'), '0') AS BIT),
-            JSON_VALUE(value, '$.InterviewType'),
-            CAST(ISNULL(JSON_VALUE(value, '$.RequireApproval'), '0') AS BIT),
-            JSON_VALUE(value, '$.Approver'),
-            CAST(ISNULL(JSON_VALUE(value, '$.AutoEmail'), '0') AS BIT),
-            JSON_VALUE(value, '$.EmailTemplate')
+            CAST(COALESCE(JSON_VALUE(value, '$.slaHours'), JSON_VALUE(value, '$.SlaHours')) AS INT),
+            CAST(COALESCE(JSON_VALUE(value, '$.autoRejectDays'), JSON_VALUE(value, '$.AutoRejectDays')) AS INT),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.requireQuiz'), JSON_VALUE(value, '$.RequireQuiz')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.quizId'), JSON_VALUE(value, '$.QuizId')),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.requireInterview'), JSON_VALUE(value, '$.RequireInterview')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.interviewType'), JSON_VALUE(value, '$.InterviewType')),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.requireApproval'), JSON_VALUE(value, '$.RequireApproval')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.approver'), JSON_VALUE(value, '$.Approver')),
+            CAST(ISNULL(COALESCE(JSON_VALUE(value, '$.autoEmail'), JSON_VALUE(value, '$.AutoEmail')), '0') AS BIT),
+            COALESCE(JSON_VALUE(value, '$.emailTemplate'), JSON_VALUE(value, '$.EmailTemplate'))
         FROM OPENJSON(@JsonData, '$.Stages')
         WHERE NOT EXISTS (SELECT 1 FROM OPENJSON(@JsonData, '$.stages'));
 

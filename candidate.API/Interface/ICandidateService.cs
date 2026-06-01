@@ -45,6 +45,9 @@ namespace candidate.API.Interface
         Task<ApiResponseModel<bool>> UpdateProgress(int candidateId, int courseId, int progress, string completedLessons);
         Task<ApiResponseModel<List<Dictionary<string, object>>>> GetOrders(int candidateId);
         Task<ApiResponseModel<List<Dictionary<string, object>>>> GetActivityTimeline(int candidateId);
+        Task<ApiResponseModel<List<CandidateApplicationDto>>> GetCandidateApplications(int candidateId);
+        Task<ApiResponseModel<List<ApplicationTimelineGroupDto>>> GetCandidateApplicationTimeline(long applicationId, int candidateId);
+        Task<ApiResponseModel<List<JobPipelineStageDto>>> GetJobPipelineStages(long jobId);
         Task<ApiResponseModel<List<Dictionary<string, object>>>> GetCertificatesByCandidateId(int candidateId);
     }
 }

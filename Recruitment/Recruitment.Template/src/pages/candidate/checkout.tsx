@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Lock, CreditCard, Wallet, Smartphone, CheckCircle2, ArrowLeft,
-  Shield,
+  Shield, Award,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -12,9 +12,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Separator } from '@/components/ui/separator'
 import { CandidatePortalLayout } from '@/components/layout/candidate-portal-layout'
 import { toast } from 'sonner'
-import boostService from '@/operation/api/boostService'
-import paymentService from '@/operation/api/paymentService'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
 const PAYMENT_METHODS = [
@@ -26,79 +23,8 @@ const PAYMENT_METHODS = [
 
 export default function CheckoutPage() {
   const navigate = useNavigate()
-  const location = useLocation()
   const [method, setMethod] = useState('card')
   const [done, setDone] = useState(false)
-  const [isVerifying, setIsVerifying] = useState(false)
-  const [rzpMethods, setRzpMethods] = useState<any>(null)
-  const [selectedBank, setSelectedBank] = useState<string>('')
-  const [selectedWallet, setSelectedWallet] = useState<string>('')
-  
-  const state = location.state || {}
-  const isRecruiter = location.pathname.includes('/recruiter/')
-
-  useEffect(() => {
-    const fetchMethods = async () => {
-      try {
-        const gw = await paymentService.getActiveGateway()
-        if (gw && gw.keyId) {
-          const methods = await paymentService.getRazorpayMethods(gw.keyId)
-          if (methods) {
-            setRzpMethods(methods)
-          }
-        }
-      } catch (err) {
-        console.error('Failed to load payment methods', err)
-      }
-    }
-    fetchMethods()
-  }, [])
-  
-  // Dynamic methods
-  const availableMethods: typeof PAYMENT_METHODS = []
-  if (!state.methods || state.methods.card) availableMethods.push(PAYMENT_METHODS[0])
-  if (!state.methods || state.methods.upi) availableMethods.push(PAYMENT_METHODS[1])
-  if (!state.methods || state.methods.wallet) availableMethods.push(PAYMENT_METHODS[2])
-  if (!state.methods || state.methods.netbanking) availableMethods.push(PAYMENT_METHODS[3])
-
-  const subtotal = state.subtotal || 2798
-  const gst = state.gst || 403
-  const total = state.total || 2641
-  
-  const handlePaymentSubmit = async () => {
-    if (isRecruiter && state.orderId) {
-      setIsVerifying(true)
-      try {
-        // Generate mock Razorpay IDs since we are bypassing the real Razorpay UI as per rule
-        const razorpay_payment_id = `pay_mock_${Math.random().toString(36).substr(2, 9)}`
-        const razorpay_signature = `sig_mock_${Math.random().toString(36).substr(2, 9)}`
-        
-        const verified = await boostService.verifyPayment({
-          razorpay_order_id: state.orderId,
-          razorpay_payment_id,
-          razorpay_signature,
-          jobId: state.jobId,
-          packageId: state.packageId,
-          packageLimit: state.packageLimit
-        })
-
-        if (verified.success || verified.message?.includes('success') || (verified as any) === true || (verified as any)?.status === 200) {
-          toast.success("⚡ Boost activated successfully!")
-          navigate('/recruitment/jobs')
-        } else {
-          toast.error("Payment verification failed")
-        }
-      } catch (err) {
-        console.error(err)
-        toast.error("An error occurred during verification")
-      } finally {
-        setIsVerifying(false)
-      }
-    } else {
-      toast.success('Payment successful')
-      setDone(true)
-    }
-  }
 
   if (done) {
     return (
@@ -125,27 +51,26 @@ export default function CheckoutPage() {
     )
   }
 
-  const content = (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <div className="lg:col-span-2 space-y-4">
-          {!isRecruiter && (
-            <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm">Billing address</CardTitle></CardHeader>
-              <CardContent className="grid sm:grid-cols-2 gap-3">
-                <div><Label className="text-xs">Full name</Label><Input defaultValue="Jane Doe" className="mt-1 h-9 text-xs" /></div>
-                <div><Label className="text-xs">Email</Label><Input defaultValue="jane@example.com" className="mt-1 h-9 text-xs" /></div>
-                <div><Label className="text-xs">Country</Label><Input defaultValue="India" className="mt-1 h-9 text-xs" /></div>
-                <div><Label className="text-xs">Phone</Label><Input defaultValue="+91 98xxxx2210" className="mt-1 h-9 text-xs" /></div>
-                <div className="sm:col-span-2"><Label className="text-xs">GSTIN (optional)</Label><Input placeholder="For business invoices" className="mt-1 h-9 text-xs" /></div>
-              </CardContent>
-            </Card>
-          )}
+  return (
+    <CandidatePortalLayout title="Checkout" subtitle="Secure payment · 7-day refund window">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-4">
+          <Card>
+            <CardHeader className="pb-2"><CardTitle className="text-sm">Billing address</CardTitle></CardHeader>
+            <CardContent className="grid sm:grid-cols-2 gap-3">
+              <div><Label className="text-xs">Full name</Label><Input defaultValue="Jane Doe" className="mt-1 h-9 text-xs" /></div>
+              <div><Label className="text-xs">Email</Label><Input defaultValue="jane@example.com" className="mt-1 h-9 text-xs" /></div>
+              <div><Label className="text-xs">Country</Label><Input defaultValue="India" className="mt-1 h-9 text-xs" /></div>
+              <div><Label className="text-xs">Phone</Label><Input defaultValue="+91 98xxxx2210" className="mt-1 h-9 text-xs" /></div>
+              <div className="sm:col-span-2"><Label className="text-xs">GSTIN (optional)</Label><Input placeholder="For business invoices" className="mt-1 h-9 text-xs" /></div>
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader className="pb-2"><CardTitle className="text-sm">Payment method</CardTitle></CardHeader>
             <CardContent>
               <RadioGroup value={method} onValueChange={setMethod} className="space-y-2">
-                {availableMethods.map((p) => {
+                {PAYMENT_METHODS.map((p) => {
                   const Icon = p.icon
                   return (
                     <Label
@@ -169,7 +94,7 @@ export default function CheckoutPage() {
                   <div className="sm:col-span-2"><Label className="text-xs">Card number</Label><Input placeholder="•••• •••• •••• ••••" className="mt-1 h-9 text-xs font-mono" /></div>
                   <div><Label className="text-xs">Expiry</Label><Input placeholder="MM/YY" className="mt-1 h-9 text-xs" /></div>
                   <div><Label className="text-xs">CVV</Label><Input placeholder="•••" className="mt-1 h-9 text-xs" type="password" /></div>
-                  <div className="sm:col-span-2"><Label className="text-xs">Cardholder name</Label><Input defaultValue={!isRecruiter ? "Jane Doe" : ""} className="mt-1 h-9 text-xs" /></div>
+                  <div className="sm:col-span-2"><Label className="text-xs">Cardholder name</Label><Input defaultValue="Jane Doe" className="mt-1 h-9 text-xs" /></div>
                 </div>
               )}
 
@@ -179,55 +104,6 @@ export default function CheckoutPage() {
                   <Input placeholder="name@upi" className="mt-1 h-9 text-xs" />
                 </div>
               )}
-
-              {method === 'netbanking' && rzpMethods?.netbanking && (
-                <div className="mt-4">
-                  <Label className="text-xs mb-3 block">Select Bank</Label>
-                  <div className="grid grid-cols-2 gap-2 max-h-[240px] overflow-y-auto p-1 scrollbar-thin">
-                    {Object.entries(rzpMethods.netbanking).map(([code, bank]: [string, any]) => {
-                      const name = typeof bank === 'string' ? bank : bank.name
-                      return (
-                        <div
-                          key={code}
-                          onClick={() => setSelectedBank(code)}
-                          className={cn(
-                            "border rounded-md p-2 cursor-pointer transition-all flex items-center justify-center text-center h-12 text-xs font-medium hover:bg-accent",
-                            selectedBank === code ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"
-                          )}
-                        >
-                          {name}
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {method === 'wallet' && rzpMethods?.wallet && (
-                <div className="mt-4">
-                  <Label className="text-xs mb-3 block">Select Wallet</Label>
-                  <div className="grid grid-cols-2 gap-2 max-h-[240px] overflow-y-auto p-1 scrollbar-thin">
-                    {Object.entries(rzpMethods.wallet).map(([code, val]: [string, any]) => {
-                      if (val === true || val?.name) {
-                        const name = typeof val === 'string' ? val : val.name || code.replace('_', ' ')
-                        return (
-                          <div
-                            key={code}
-                            onClick={() => setSelectedWallet(code)}
-                            className={cn(
-                              "border rounded-md p-2 cursor-pointer transition-all flex items-center justify-center text-center capitalize h-12 text-xs font-medium hover:bg-accent",
-                              selectedWallet === code ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border"
-                            )}
-                          >
-                            {name}
-                          </div>
-                        )
-                      }
-                      return null
-                    })}
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>
@@ -235,14 +111,13 @@ export default function CheckoutPage() {
         <Card className="h-fit lg:sticky lg:top-20">
           <CardHeader className="pb-2"><CardTitle className="text-sm">You're paying</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-xs">
-            {state.description && <Row label="Item" value={state.description} className="mb-2 font-medium" />}
-            <Row label="Subtotal" value={`₹${subtotal.toFixed(2)}`} />
-            {!isRecruiter && <Row label="Discount (LEARN20)" value="-₹560" className="text-green-600 dark:text-green-400" />}
-            <Row label="GST (18%)" value={`₹${gst.toFixed(2)}`} muted />
+            <Row label="Subtotal" value="₹2,798" />
+            <Row label="Discount (LEARN20)" value="-₹560" className="text-green-600 dark:text-green-400" />
+            <Row label="GST (18%)" value="₹403" muted />
             <Separator />
-            <Row label="Total" value={`₹${total.toFixed(2)}`} bold />
-            <Button className="w-full" disabled={isVerifying} onClick={handlePaymentSubmit}>
-              <Lock className="h-3.5 w-3.5 mr-1.5" />Pay ₹{total.toFixed(2)}
+            <Row label="Total" value="₹2,641" bold />
+            <Button className="w-full" onClick={() => { toast.success('Payment successful'); setDone(true) }}>
+              <Lock className="h-3.5 w-3.5 mr-1.5" />Pay ₹2,641
             </Button>
             <div className="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
               <Shield className="h-3 w-3" />Encrypted · PCI-DSS compliant
@@ -250,26 +125,6 @@ export default function CheckoutPage() {
           </CardContent>
         </Card>
       </div>
-  )
-
-  if (isRecruiter) {
-    return (
-      <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-6">
-        <div className="flex items-center gap-3 mb-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-4 w-4" /></Button>
-          <div>
-            <h1 className="text-xl font-bold">Checkout</h1>
-            <p className="text-xs text-muted-foreground mt-0.5">Secure payment · 7-day refund window</p>
-          </div>
-        </div>
-        {content}
-      </div>
-    )
-  }
-
-  return (
-    <CandidatePortalLayout title="Checkout" subtitle="Secure payment · 7-day refund window">
-      {content}
     </CandidatePortalLayout>
   )
 }

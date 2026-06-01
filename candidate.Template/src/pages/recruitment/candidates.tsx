@@ -595,10 +595,133 @@ function InterviewsTab({ c }: { c: Candidate }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   DETAIL PANEL
+   ASSESSMENTS TAB
    ══════════════════════════════════════════════════════════════════════════ */
+function AssessmentsTab({ c }: { c: Candidate }) {
+  const [attempts, setAttempts] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [selectedAttempt, setSelectedAttempt] = useState<any>(null)
+  const [scores, setScores] = useState<Record<string, number>>({})
 
-/* Detail panel rendered inside a Sheet overlay */
+  useEffect(() => {
+    if (c.candidateId) {
+      fetchAttempts()
+    } else {
+      setLoading(false)
+    }
+  }, [c.candidateId])
+
+  const fetchAttempts = async () => {
+    try {
+      setLoading(true)
+      const res = await fetch(`https://localhost:55461/api/Assessment/candidate/${c.candidateId}/attempts`)
+      const data = await res.json()
+      if (data.success && data.data) {
+        setAttempts(data.data)
+      }
+    } catch (e) {
+      console.error('Failed to load attempts', e)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleScoreChange = (qId: string, val: string) => {
+    const num = parseFloat(val)
+    setScores(prev => ({ ...prev, [qId]: isNaN(num) ? 0 : num }))
+  }
+
+  const submitGrades = async () => {
+    if (!selectedAttempt) return
+    const qScores = Object.entries(scores).map(([qId, s]) => ({ questionId: qId, score: s }))
+    
+    try {
+      const res = await fetch(`https://localhost:55461/api/Assessment/attempt/${selectedAttempt.guid}/grade`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionScores: qScores })
+      })
+      const data = await res.json()
+      if (data.success) {
+        toast.success('Grades submitted successfully')
+        setSelectedAttempt(null)
+        fetchAttempts()
+      } else {
+        toast.error(data.message || 'Failed to submit grades')
+      }
+    } catch (e) {
+      toast.error('An error occurred')
+    }
+  }
+
+  if (loading) return <div className="p-8 text-center text-sm text-muted-foreground">Loading attempts...</div>
+
+  if (selectedAttempt) {
+    return (
+      <div className="p-5 space-y-5">
+        <div className="flex items-center gap-2 mb-4">
+          <Button variant="ghost" size="sm" onClick={() => setSelectedAttempt(null)}>← Back</Button>
+          <h4 className="text-sm font-semibold flex-1">Grading Attempt: {selectedAttempt.guid.substring(0,8)}...</h4>
+        </div>
+        
+        {/* We assume short answers need grading. For now, we just list answers if any. */}
+        <div className="space-y-4">
+          {selectedAttempt.answers && selectedAttempt.answers.length > 0 ? (
+            selectedAttempt.answers.map((ans: any, idx: number) => (
+              <div key={idx} className="rounded-md border p-4 bg-muted/20">
+                <p className="text-xs font-semibold mb-2">Question ID: {ans.questionId.substring(0,8)}...</p>
+                <p className="text-sm bg-background p-2 rounded border mb-3">{ans.answerValue}</p>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-medium text-muted-foreground">Add Points:</span>
+                  <Input 
+                    type="number" 
+                    className="w-24 h-8 text-sm" 
+                    value={scores[ans.questionId] || ''} 
+                    onChange={e => handleScoreChange(ans.questionId, e.target.value)}
+                  />
+                </div>
+              </div>
+            ))
+          ) : (
+            <p className="text-xs text-muted-foreground">No answers found to grade.</p>
+          )}
+        </div>
+
+        <div className="flex justify-end pt-4 border-t">
+          <Button size="sm" onClick={submitGrades}>Submit Grades & Complete</Button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-5 space-y-4">
+      <h4 className="text-sm font-semibold mb-2">Assessment Attempts</h4>
+      {attempts.length > 0 ? (
+        <div className="space-y-3">
+          {attempts.map(a => (
+            <div key={a.guid} className="rounded-md border p-4 flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Attempt ID: {a.guid.substring(0, 8)}...</p>
+                <p className="text-xs text-muted-foreground mt-1">Status: <Badge variant="outline" className="text-[10px] capitalize">{a.status}</Badge> · Score: {a.score}</p>
+                <p className="text-[10px] text-muted-foreground mt-1">Date: {new Date(a.startedAt).toLocaleString()}</p>
+              </div>
+              {a.status === 'Pending Evaluation' ? (
+                <Button size="sm" onClick={() => { setSelectedAttempt(a); setScores({}) }}>Grade Answers</Button>
+              ) : (
+                <Badge variant="secondary" className="text-xs">{a.status}</Badge>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-8 border rounded-md bg-muted/10">
+          <p className="text-xs text-muted-foreground">No assessments taken by this candidate.</p>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /* ══════════════════════════════════════════════════════════════════════════
    MAIN PAGE
@@ -852,6 +975,7 @@ export default function CandidatesPage() {
                     <TabsTrigger value="resume" className="text-xs">Resume</TabsTrigger>
                     <TabsTrigger value="pipeline" className="text-xs">Hiring Pipeline</TabsTrigger>
                     <TabsTrigger value="interviews" className="text-xs">Interviews</TabsTrigger>
+                    <TabsTrigger value="assessments" className="text-xs">Assessments</TabsTrigger>
                   </TabsList>
                 </div>
                 <ScrollArea className="flex-1">
@@ -859,6 +983,7 @@ export default function CandidatesPage() {
                   <TabsContent value="resume" className="mt-0"><ResumeTab c={selected} /></TabsContent>
                   <TabsContent value="pipeline" className="mt-0"><HiringPipelineTab c={selected} onRefresh={() => fetchDetails(selected.id)} /></TabsContent>
                   <TabsContent value="interviews" className="mt-0"><InterviewsTab c={selected} /></TabsContent>
+                  <TabsContent value="assessments" className="mt-0"><AssessmentsTab c={selected} /></TabsContent>
                 </ScrollArea>
               </Tabs>
             </>

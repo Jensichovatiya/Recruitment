@@ -101,7 +101,6 @@ export const router = createBrowserRouter([
       { path: 'recruitment/settings', element: <Settings /> },
       { path: 'recruitment/subscription', element: <Subscription /> },
       { path: 'recruitment/usage', element: <Usage /> },
-      { path: 'recruiter/checkout', lazy: () => import('@/pages/candidate/checkout').then((m) => ({ Component: m.default })) },
       { path: 'recruitment/payout-approvals', lazy: () => import('@/pages/recruitment/payout-approvals').then((m) => ({ Component: m.default })) },
     ],
   },

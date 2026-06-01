@@ -36,6 +36,12 @@ namespace JobRequirement.API.Models
 
         [JsonProperty("allDay")]
         public bool AllDay { get; set; }
+
+        [JsonProperty("candidateId")]
+        public long? CandidateId { get; set; }
+
+        [JsonProperty("jobId")]
+        public long? JobId { get; set; }
     }
 
     public class EventCategoryDto

@@ -15,7 +15,7 @@ import { toast } from 'sonner'
 
 interface TutorCourse {
   id: string; title: string; status: 'published'|'draft'|'review'; students: number;
-  rating?: number; revenue: number; lessons: number; price: number; thumb: string; updated: string;
+  rating?: number; revenue: number; lessons: number; price: number; isPaid: boolean; coverImage?: string; thumb: string; updated: string;
 }
 
 const STATUS = {
@@ -38,11 +38,13 @@ export default function TutorCoursesPage() {
           const mapped = data.data.map((c: any) => ({
             id: c.courseID.toString(),
             title: c.courseTitle,
-            status: c.isActive ? 'published' : 'draft',
+            status: c.status?.toLowerCase() === 'public' ? 'published' : c.status?.toLowerCase() === 'draft' ? 'draft' : 'review',
             students: 0,
             revenue: 0,
             lessons: 0,
             price: c.price || 0,
+            isPaid: c.isPaid !== false,
+            coverImage: c.coverImage,
             thumb: '#3b82f6',
             updated: 'Just now'
           }))
@@ -70,11 +72,13 @@ export default function TutorCoursesPage() {
           const mapped = d.data.map((c: any) => ({
             id: c.courseID.toString(),
             title: c.courseTitle,
-            status: c.isActive ? 'published' : 'draft',
+            status: c.status?.toLowerCase() === 'public' ? 'published' : c.status?.toLowerCase() === 'draft' ? 'draft' : 'review',
             students: 0,
             revenue: 0,
             lessons: 0,
             price: c.price || 0,
+            isPaid: c.isPaid !== false,
+            coverImage: c.coverImage,
             thumb: '#3b82f6',
             updated: 'Just now'
           }))
@@ -123,12 +127,19 @@ export default function TutorCoursesPage() {
         {filtered.map((c) => (
           <Card key={c.id} className="hover:border-primary/40 transition-colors">
             <CardContent className="p-4 flex items-center gap-4">
-              <div
-                className="h-16 w-24 rounded-md flex items-center justify-center text-white shrink-0"
-                style={{ background: `linear-gradient(135deg, ${c.thumb}, ${c.thumb}aa)` }}
-              >
-                <PlayCircle className="h-6 w-6" />
-              </div>
+              {c.coverImage && c.coverImage.trim() !== '' && !c.coverImage.startsWith('blob:') ? (
+                <div
+                  className="h-16 w-24 rounded-md bg-cover bg-center shrink-0 border"
+                  style={{ backgroundImage: `url(${c.coverImage})` }}
+                />
+              ) : (
+                <div
+                  className="h-16 w-24 rounded-md flex items-center justify-center text-white shrink-0"
+                  style={{ background: `linear-gradient(135deg, ${c.thumb}, ${c.thumb}aa)` }}
+                >
+                  <PlayCircle className="h-6 w-6" />
+                </div>
+              )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <Link to={`/tutor/courses/${c.id}/edit`} className="text-sm font-semibold hover:text-primary">{c.title}</Link>
@@ -137,7 +148,11 @@ export default function TutorCoursesPage() {
                 <div className="flex items-center gap-4 mt-1.5 text-[10px] text-muted-foreground">
                   <span className="flex items-center gap-1"><Users className="h-3 w-3" />{c.students} students</span>
                   {c.rating && <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{c.rating}</span>}
-                  <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />₹{c.revenue.toLocaleString()}</span>
+                  {c.isPaid && c.price > 0 ? (
+                    <span className="flex items-center gap-1"><DollarSign className="h-3 w-3" />₹{c.price.toLocaleString()}</span>
+                  ) : (
+                    <span className="flex items-center gap-1"><Badge variant="secondary" className="text-[9px] h-4 px-1.5 font-medium">Free</Badge></span>
+                  )}
                   <span>{c.lessons} lessons</span>
                   <span className="flex items-center gap-1"><Clock className="h-3 w-3" />Updated {c.updated}</span>
                 </div>

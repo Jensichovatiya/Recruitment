@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import careerSiteService from '@/Recruitment.API/master/careerSiteService'
 import { CareerSiteSettingsDto, JobOpportunityDto } from '@/Recruitment.API/master/careerSiteTypes'
+import formBuilderService from '@/Recruitment.API/master/formBuilderService'
 import { Card } from '@/components/ui/card'
 
 import { Button } from '@/components/ui/button'
@@ -430,17 +431,8 @@ export default function CareerSitePage() {
     try {
       const res = await careerSiteService.getCareerSiteData()
       if (res.success) {
-        // Merge with DEFAULT_CONFIG carefully: ignore empty strings or nulls from DB
-        const s: any = res.data.settings || {}
-        const mergedSettings: any = { ...DEFAULT_CONFIG }
-        
-        for (const key of Object.keys(DEFAULT_CONFIG)) {
-          if (s[key] !== undefined && s[key] !== null && s[key] !== '') {
-            mergedSettings[key] = s[key]
-          }
-        }
-        
-        setConfig(mergedSettings)
+        // Merge with DEFAULT_CONFIG so any blank/missing field (e.g. primaryColor) falls back to default
+        setConfig({ ...DEFAULT_CONFIG, ...(res.data.settings || {}) })
         setJobs(res.data.jobs || [])
       }
     } catch (error) {
@@ -452,25 +444,6 @@ export default function CareerSitePage() {
   }
 
   const handleSave = async () => {
-    // Basic Validation
-    if (!config.companyName?.trim()) {
-      toast.error('Company Name is required')
-      return
-    }
-    if (!config.email?.trim()) {
-      toast.error('Email is required')
-      return
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(config.email)) {
-      toast.error('Please enter a valid email address')
-      return
-    }
-    if (config.phone && config.phone.trim().length < 5) {
-      toast.error('Please enter a valid phone number')
-      return
-    }
-
     setSaveLoading(true)
     try {
       const res = await careerSiteService.updateSettings(config)

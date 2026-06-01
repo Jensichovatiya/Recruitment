@@ -12,6 +12,8 @@ export interface CalendarEvent {
   meetingLink: string | null;
   location: string | null;
   allDay: boolean;
+  candidateId?: number | null;
+  jobId?: number | null;
 }
 
 export interface EventCategory {
@@ -85,6 +87,22 @@ const calendarService = {
     const url = urlMap[type.toLowerCase()];
     if (!url) return { success: false, message: 'Invalid type', data: false, statusCode: 400, errors: null, correlationId: null, timestamp: '', totalRecords: 0 };
     const response = await apiClient.post<ApiResponse<boolean>>(url, data);
+    return response.data;
+  },
+
+  // NEW: Get details for specific event types
+  getEventDetails: async (type: string, id: string | number): Promise<ApiResponse<any>> => {
+    const urlMap: Record<string, string> = {
+      appointment: `Appointment/GetAppointmentById/${id}`,
+      deadline: `Deadline/GetDeadlineById/${id}`,
+      interview: `Interview/GetInterviewById/${id}`,
+      meeting: `Meeting/GetMeetingById/${id}`,
+      onboarding: `Onboarding/GetOnboardingById/${id}`,
+      todo: `Todo/GetTodoById/${id}`
+    };
+    const url = urlMap[type.toLowerCase()];
+    if (!url) return { success: false, message: 'Invalid type', data: null, statusCode: 400, errors: null, correlationId: null, timestamp: '', totalRecords: 0 };
+    const response = await apiClient.get<ApiResponse<any>>(url);
     return response.data;
   }
 };
