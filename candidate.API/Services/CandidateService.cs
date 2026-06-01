@@ -81,7 +81,10 @@ namespace candidate.API.Services
                     { "Skills", profile.Skills ?? (object)DBNull.Value },
                     { "Languages", profile.Languages ?? (object)DBNull.Value },
                     { "ResumeMetadata", profile.ResumeMetadata ?? (object)DBNull.Value },
-                    { "UpdatedBy", "Candidate" }
+                    { "UpdatedBy", "Candidate" },
+                    // Mark as coming from the Candidate Portal so Recruitment can identify the source
+                    { "CreatedFrom", "CandidatePortal" },
+                    { "SourceFrom", "CandidatePortal" }
                 };
 
                 DataSet ds = await _gf.GetDataSetFromParamsAsync("USP_Candidate_UpdateProfile", parameters);

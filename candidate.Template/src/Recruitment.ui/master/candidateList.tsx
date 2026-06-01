@@ -76,8 +76,9 @@ export default function CandidateList() {
       const res = await candidateService.delete(id)
       if (res.success) {
         toast.success("Candidate deleted successfully")
-        // Hard refresh the page as requested
-        window.location.reload()
+        // Update local state instead of hard reloading the page
+        setCandidateList(prev => prev.filter(c => c.id !== id))
+        setTotalRecords(prev => Math.max(0, prev - 1))
       } else {
         toast.error(res.message || "Failed to delete candidate")
       }

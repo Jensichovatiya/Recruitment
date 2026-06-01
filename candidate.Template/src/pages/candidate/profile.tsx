@@ -213,19 +213,24 @@ export default function CandidateProfilePage() {
           toast.success('Profile saved successfully!')
           if (resData.data && typeof resData.data !== 'boolean' && (parsedId === 0 || !parsedId)) {
             const authRaw = window.localStorage.getItem('auth')
+            let parsed: any = {}
             if (authRaw) {
               try {
-                const parsed = JSON.parse(authRaw)
-                parsed.userId = resData.data.toString()
-                window.localStorage.setItem('auth', JSON.stringify(parsed))
-                window.dispatchEvent(new Event('auth-changed'))
+                parsed = JSON.parse(authRaw)
               } catch (e) {
-                console.error('Failed to update auth session with new candidate ID:', e)
+                console.error('Failed to parse auth session:', e)
               }
             }
-            setTimeout(() => {
-              window.location.reload()
-            }, 1000)
+            // Update or initialize the auth session with new Candidate ID
+            parsed.userId = resData.data.toString()
+            if (!parsed.username) parsed.username = profile.firstName || 'Candidate'
+            if (!parsed.email) parsed.email = profile.email || ''
+            if (!parsed.role) parsed.role = 'Candidate'
+            if (!parsed.token) parsed.token = 'mock-candidate-token'
+            if (!parsed.accessToken) parsed.accessToken = 'mock-candidate-token'
+
+            window.localStorage.setItem('auth', JSON.stringify(parsed))
+            window.dispatchEvent(new Event('auth-changed'))
           }
         } else {
           toast.error(resData.message || 'Failed to save profile')
