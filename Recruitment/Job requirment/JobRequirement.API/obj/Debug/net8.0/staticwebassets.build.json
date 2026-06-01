@@ -1,11 +1,1 @@
-{
-  "Version": 1,
-  "Hash": "/U6WfIfzfUYDZrbAexRp+SH+SuasNYXft9UuAcQPkgA=",
-  "Source": "JobRequirement.API",
-  "BasePath": "_content/JobRequirement.API",
-  "Mode": "Default",
-  "ManifestType": "Build",
-  "ReferencedProjectsConfiguration": [],
-  "DiscoveryPatterns": [],
-  "Assets": []
-}
+{"Version":1,"Hash":"d7kh0njcRnYIjjrXeP62RX1fsWgpQNuXHeDD6jEbPMU=","Source":"JobRequirement.API","BasePath":"/","Mode":"Root","ManifestType":"Build","ReferencedProjectsConfiguration":[],"DiscoveryPatterns":[],"Assets":[],"Endpoints":[]}

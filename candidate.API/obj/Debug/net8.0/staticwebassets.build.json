@@ -1,11 +1,1 @@
-{
-  "Version": 1,
-  "Hash": "/zHeIqqLNMmyzoafsVOJ80dPoHN6l0X/zc4fi4u7uzI=",
-  "Source": "candidate.API",
-  "BasePath": "_content/candidate.API",
-  "Mode": "Default",
-  "ManifestType": "Build",
-  "ReferencedProjectsConfiguration": [],
-  "DiscoveryPatterns": [],
-  "Assets": []
-}
+{"Version":1,"Hash":"hHtuqEDwCeKnY8ipP4kq2y7YjgKr5bCEwBEY9i76E+U=","Source":"candidate.API","BasePath":"/","Mode":"Root","ManifestType":"Build","ReferencedProjectsConfiguration":[],"DiscoveryPatterns":[],"Assets":[],"Endpoints":[]}
