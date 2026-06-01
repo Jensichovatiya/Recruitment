@@ -1,0 +1,294 @@
+Text                                                                                                                                                                                                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+                                                                                                                                                                                                                                                             
+CREATE   PROCEDURE [dbo].[USP_AddEditJob]
+                                                                                                                                                                                                                    
+    @JsonData NVARCHAR(MAX)
+                                                                                                                                                                                                                                  
+AS
+                                                                                                                                                                                                                                                           
+BEGIN
+                                                                                                                                                                                                                                                        
+    SET NOCOUNT ON;
+                                                                                                                                                                                                                                          
+    
+                                                                                                                                                                                                                                                         
+    DECLARE @JobId INT,
+                                                                                                                                                                                                                                      
+            @GuidStr NVARCHAR(36),
+                                                                                                                                                                                                                           
+            @JobTitle NVARCHAR(255),
+                                                                                                                                                                                                                         
+            @LocationId INT,
+                                                                                                                                                                                                                                 
+            @DepartmentId INT,
+                                                                                                                                                                                                                               
+            @DesignationId INT,
+                                                                                                                                                                                                                              
+            @EmploymentType NVARCHAR(50),
+                                                                                                                                                                                                                    
+            @Experience NVARCHAR(50),
+                                                                                                                                                                                                                        
+            @MinSalary DECIMAL(18, 2),
+                                                                                                                                                                                                                       
+            @MaxSalary DECIMAL(18, 2),
+                                                                                                                                                                                                                       
+            @Openings INT,
+                                                                                                                                                                                                                                   
+            @Education NVARCHAR(MAX),
+                                                                                                                                                                                                                        
+            @Tags NVARCHAR(MAX),
+                                                                                                                                                                                                                             
+            @JobDescription NVARCHAR(MAX),
+                                                                                                                                                                                                                   
+            @RequiredSkills NVARCHAR(MAX),
+                                                                                                                                                                                                                   
+            @NiceToHaveSkills NVARCHAR(MAX),
+                                                                                                                                                                                                                 
+            @PostDate DATETIME,
+                                                                                                                                                                                                                              
+            @ClosingDate DATETIME,
+                                                                                                                                                                                                                           
+            @PublishToCareerPage BIT,
+                                                                                                                                                                                                                        
+            @PostToJobBoards BIT,
+                                                                                                                                                                                                                            
+            @AcceptReferrals BIT,
+                                                                                                                                                                                                                            
+            @UserActionBy NVARCHAR(100),
+                                                                                                                                                                                                                     
+            @SourceFrom NVARCHAR(100);
+                                                                                                                                                                                                                       
+
+                                                                                                                                                                                                                                                             
+    BEGIN TRY
+                                                                                                                                                                                                                                                
+        SELECT 
+                                                                                                                                                                                                                                              
+            @JobId = jobId,
+                                                                                                                                                                                                                                  
+            @GuidStr = id,
+                                                                                                                                                                                                                                   
+            @JobTitle = jobTitle,
+                                                                                                                                                                                                                            
+            @LocationId = locationId,
+                                                                                                                                                                                                                        
+            @DepartmentId = departmentId,
+                                                                                                                                                                                                                    
+            @DesignationId = designationId,
+                                                                                                                                                                                                                  
+            @EmploymentType = employmentType,
+                                                                                                                                                                                                                
+            @Experience = experience,
+                                                                                                                                                                                                                        
+            @MinSalary = minSalary,
+                                                                                                                                                                                                                          
+            @MaxSalary = maxSalary,
+                                                                                                                                                                                                                          
+            @Openings = openings,
+                                                                                                                                                                                                                            
+            @Education = education,
+                                                                                                                                                                                                                          
+            @Tags = tags,
+                                                                                                                                                                                                                                    
+            @JobDescription = jobDescription,
+                                                                                                                                                                                                                
+            @RequiredSkills = requiredSkills,
+                                                                                                                                                                                                                
+            @NiceToHaveSkills = niceToHaveSkills,
+                                                                                                                                                                                                            
+            @PostDate = postDate,
+                                                                                                                                                                                                                            
+            @ClosingDate = closingDate,
+                                                                                                                                                                                                                      
+            @PublishToCareerPage = publishToCareerPage,
+                                                                                                                                                                                                      
+            @PostToJobBoards = postToJobBoards,
+                                                                                                                                                                                                              
+            @AcceptReferrals = acceptReferrals,
+                                                                                                                                                                                                              
+            @UserActionBy = ISNULL(userActionBy, 'System'),
+                                                                                                                                                                                                  
+            @SourceFrom = ISNULL(sourceFrom, 'Web')
+                                                                                                                                                                                                          
+        FROM OPENJSON(@JsonData)
+                                                                                                                                                                                                                             
+        WITH (
+                                                                                                                                                                                                                                               
+            jobId INT,
+                                                                                                                                                                                                                                       
+            id NVARCHAR(36),
+                                                                                                                                                                                                                                 
+            jobTitle NVARCHAR(255),
+                                                                                                                                                                                                                          
+            locationId INT,
+                                                                                                                                                                                                                                  
+            departmentId INT,
+                                                                                                                                                                                                                                
+            designationId INT,
+                                                                                                                                                                                                                               
+            employmentType NVARCHAR(50),
+                                                                                                                                                                                                                     
+            experience NVARCHAR(50),
+                                                                                                                                                                                                                         
+            minSalary DECIMAL(18, 2),
+                                                                                                                                                                                                                        
+            maxSalary DECIMAL(18, 2),
+                                                                                                                                                                                                                        
+            openings INT,
+                                                                                                                                                                                                                                    
+            education NVARCHAR(MAX),
+                                                                                                                                                                                                                         
+            tags NVARCHAR(MAX),
+                                                                                                                                                                                                                              
+            jobDescription NVARCHAR(MAX),
+                                                                                                                                                                                                                    
+            requiredSkills NVARCHAR(MAX),
+                                                                                                                                                                                                                    
+            niceToHaveSkills NVARCHAR(MAX),
+                                                                                                                                                                                                                  
+            postDate DATETIME,
+                                                                                                                                                                                                                               
+            closingDate DATETIME,
+                                                                                                                                                                                                                            
+            publishToCareerPage BIT,
+                                                                                                                                                                                                                         
+            postToJobBoards BIT,
+                                                                                                                                                                                                                             
+            acceptReferrals BIT,
+                                                                                                                                                                                                                             
+            userActionBy NVARCHAR(100),
+                                                                                                                                                                                                                      
+            sourceFrom NVARCHAR(100)
+                                                                                                                                                                                                                         
+        );
+                                                                                                                                                                                                                                                   
+
+                                                                                                                                                                                                                                                             
+        IF EXISTS (SELECT 1 FROM Tracket_Master_Job WHERE JobId = @JobId OR Guid = TRY_CAST(@GuidStr AS UNIQUEIDENTIFIER))
+                                                                                                                                   
+        BEGIN
+                                                                                                                                                                                                                                                
+            UPDATE Tracket_Master_Job
+                                                                                                                                                                                                                        
+            SET JobTitle = ISNULL(@JobTitle, JobTitle),
+                                                                                                                                                                                                      
+                LocationId = ISNULL(@LocationId, LocationId),
+                                                                                                                                                                                                
+                DepartmentId = ISNULL(@DepartmentId, DepartmentId),
+                                                                                                                                                                                          
+                DesignationId = ISNULL(@DesignationId, DesignationId),
+                                                                                                                                                                                       
+                EmploymentType = ISNULL(@EmploymentType, EmploymentType),
+                                                                                                                                                                                    
+                Experience = ISNULL(@Experience, Experience),
+                                                                                                                                                                                                
+                MinSalary = ISNULL(@MinSalary, MinSalary),
+                                                                                                                                                                                                   
+                MaxSalary = ISNULL(@MaxSalary, MaxSalary),
+                                                                                                                                                                                                   
+                Openings = ISNULL(@Openings, Openings),
+                                                                                                                                                                                                      
+                Education = ISNULL(@Education, Education),
+                                                                                                                                                                                                   
+                Tags = ISNULL(@Tags, Tags),
+                                                                                                                                                                                                                  
+                JobDescription = ISNULL(@JobDescription, JobDescription),
+                                                                                                                                                                                    
+                RequiredSkills = ISNULL(@RequiredSkills, RequiredSkills),
+                                                                                                                                                                                    
+                NiceToHaveSkills = ISNULL(@NiceToHaveSkills, NiceToHaveSkills),
+                                                                                                                                                                              
+                PostDate = ISNULL(@PostDate, PostDate),
+                                                                                                                                                                                                      
+              ClosingDate = ISNULL(@ClosingDate, ClosingDate),
+                                                                                                                                                                                               
+                PublishToCareerPage = ISNULL(@PublishToCareerPage, PublishToCareerPage),
+                                                                                                                                                                     
+                PostToJobBoards = ISNULL(@PostToJobBoards, PostToJobBoards),
+                                                                                                                                                                                 
+                AcceptReferrals = ISNULL(@AcceptReferrals, AcceptReferrals),
+                                                                                                                                                                                 
+                UpdatedBy = @UserActionBy,
+                                                                                                                                                                                                                   
+                UpdatedDate = GETDATE(),    
+                                                                                                                                                                                                                 
+                UpdatedFrom = @SourceFrom
+                                                                                                                                                                                                                    
+            WHERE JobId = @JobId OR Guid = TRY_CAST(@GuidStr AS UNIQUEIDENTIFIER);
+                                                                                                                                                                           
+            
+                                                                                                                                                                                                                                                 
+            SELECT TOP 1 @JobId = JobId FROM Tracket_Master_Job WHERE JobId = @JobId OR Guid = TRY_CAST(@GuidStr AS UNIQUEIDENTIFIER);
+                                                                                                                       
+            
+                                                                                                                                                                                                                                                 
+            SELECT 200 AS ResultStatus, 'Job updated successfully' AS ResultMessage;
+                                                                                                                                                                         
+        END
+                                                                                                                                                                                                                                                  
+        ELSE
+                                                                                                                                                                                                                                                 
+        BEGIN
+                                                                                                                                                                                                                                                
+            DECLARE @NewGuid UNIQUEIDENTIFIER = NEWID();
+                                                                                                                                                                                                     
+            INSERT INTO Tracket_Master_Job (
+                                                                                                                                                                                                                 
+                Guid, JobTitle, LocationId, DepartmentId, DesignationId, EmploymentType, Experience, MinSalary, MaxSalary, Openings, Education, Tags, JobDescription, RequiredSkills, NiceToHaveSkills, PostDate, ClosingDate, PublishToCareerPage, PostToJobBo
+ards, AcceptReferrals, CreatedBy, CreatedDate, CreatedFrom
+                                                                                                                                                                                                   
+            )
+                                                                                                                                                                                                                                                
+            VALUES (
+                                                                                                                                                                                                                                         
+                @NewGuid, @JobTitle, @LocationId, @DepartmentId, @DesignationId, @EmploymentType, @Experience, @MinSalary, @MaxSalary, @Openings, @Education, @Tags, @JobDescription, @RequiredSkills, @NiceToHaveSkills, @PostDate, @ClosingDate, ISNULL(@Publ
+ishToCareerPage, 0), ISNULL(@PostToJobBoards, 0), ISNULL(@AcceptReferrals, 0), @UserActionBy, GETDATE(), @SourceFrom
+                                                                                                                                         
+            );
+                                                                                                                                                                                                                                               
+            SET @JobId = SCOPE_IDENTITY();
+                                                                                                                                                                                                                   
+
+                                                                                                                                                                                                                                                             
+            SELECT 201 AS ResultStatus, 'Job created successfully' AS ResultMessage;
+                                                                                                                                                                         
+        END
+                                                                                                                                                                                                                                                  
+
+                                                                                                                                                                                                                                                             
+        SELECT 
+                                                                                                                                                                                                                                              
+            j.*,
+                                                                                                                                                                                                                                             
+            CAST(j.Guid AS NVARCHAR(36)) AS id,
+                                                                                                                                                                                                              
+            l.LocationName AS [Location],
+                                                                                                                                                                                                                    
+            d.DepartmentName AS Department,
+                                                                                                                                                                                                                  
+            ds.Title AS Designation
+                                                                                                                                                                                                                          
+        FROM Tracket_Master_Job j
+                                                                                                                                                                                                                            
+        LEFT JOIN Tracket_Master_Location l ON j.LocationId = l.LocationId
+                                                                                                                                                                                   
+        LEFT JOIN Tracket_Master_Department d ON j.DepartmentId = d.DepartmentId
+                                                                                                                                                                             
+        LEFT JOIN Tracket_Master_Designation ds ON j.DesignationId = ds.DesignationId
+                                                                                                                                                                        
+        WHERE j.JobId = @JobId;
+                                                                                                                                                                                                                              
+
+                                                                                                                                                                                                                                                             
+    END TRY
+                                                                                                                                                                                                                                                  
+    BEGIN CATCH
+                                                                                                                                                                                                                                              
+        SELECT 500 AS ResultStatus, ERROR_MESSAGE() AS ResultMessage;
+                                                                                                                                                                                        
+    END CATCH
+                                                                                                                                                                                                                                                
+END
+                                                                                                                                                                                                                                                          

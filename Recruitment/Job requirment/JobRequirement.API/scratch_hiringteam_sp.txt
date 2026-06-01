@@ -1,0 +1,200 @@
+Text                                                                                                                                                                                                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+                                                                                                                                                                                                                                                             
+CREATE   PROCEDURE [dbo].[USP_AddEditJobHiringTeam]
+                                                                                                                                                                                                          
+    @JsonData NVARCHAR(MAX)
+                                                                                                                                                                                                                                  
+AS
+                                                                                                                                                                                                                                                           
+BEGIN
+                                                                                                                                                                                                                                                        
+    SET NOCOUNT ON;
+                                                                                                                                                                                                                                          
+    
+                                                                                                                                                                                                                                                         
+    DECLARE @JobId BIGINT;
+                                                                                                                                                                                                                                   
+    DECLARE @UserActionBy NVARCHAR(100);
+                                                                                                                                                                                                                     
+    DECLARE @EmployeeIdsJson NVARCHAR(MAX);
+                                                                                                                                                                                                                  
+    
+                                                                                                                                                                                                                                                         
+    DECLARE @ValidEmployees TABLE (EmployeeId BIGINT);
+                                                                                                                                                                                                       
+    
+                                                                                                                                                                                                                                                         
+    SELECT 
+                                                                                                                                                                                                                                                  
+        @JobId = TRY_CAST(JSON_VALUE(@JsonData, '$.jobId') AS BIGINT),
+                                                                                                                                                                                       
+        @UserActionBy = ISNULL(JSON_VALUE(@JsonData, '$.userActionBy'), 'System'),
+                                                                                                                                                                           
+        @EmployeeIdsJson = JSON_QUERY(@JsonData, '$.employeeIds')
+                                                                                                                                                                                            
+    FROM (SELECT 1 AS dummy) AS t;
+                                                                                                                                                                                                                           
+    
+                                                                                                                                                                                                                                                         
+    BEGIN TRY
+                                                                                                                                                                                                                                                
+        IF @JobId IS NULL OR @JobId <= 0
+                                                                                                                                                                                                                     
+        BEGIN
+                                                                                                                                                                                                                                                
+            SELECT 400 AS ResultStatus, 'Invalid JobId' AS ResultMessage;
+                                                                                                                                                                                    
+            RETURN;
+                                                                                                                                                                                                                                          
+        END
+                                                                                                                                                                                                                                                  
+        
+                                                                                                                                                                                                                                                     
+        IF NOT EXISTS (SELECT 1 FROM Tracket_Master_Job WHERE JobId = @JobId AND ISNULL(IsDeleted, 0) = 0)
+                                                                                                                                                   
+        BEGIN
+                                                                                                                                                                                                                                                
+            SELECT 404 AS ResultStatus, 'Job not found' AS ResultMessage;
+                                                                                                                                                                                    
+            RETURN;
+                                                                                                                                                                                                                                          
+        END
+                                                                                                                                                                                                                                                  
+        
+                                                                                                                                                                                                                                                     
+        INSERT INTO @ValidEmployees (EmployeeId)
+                                                                                                                                                                                                             
+        SELECT DISTINCT TRY_CAST(oj.value AS BIGINT)
+                                                                                                                                                                                                         
+        FROM OPENJSON(@EmployeeIdsJson) oj
+                                                                                                                                                                                                                   
+        WHERE TRY_CAST(oj.value AS BIGINT) IS NOT NULL;
+                                                                                                                                                                                                      
+
+                                                                                                                                                                                                                                                             
+        DELETE FROM @ValidEmployees 
+                                                                                                                                                                                                                         
+        WHERE EmployeeId NOT IN (SELECT EmployeeId FROM Tracket_Master_Employees WHERE ISNULL(IsDeleted, 0) = 0);
+                                                                                                                                            
+
+                                                                                                                                                                                                                                                             
+        IF NOT EXISTS (SELECT 1 FROM @ValidEmployees)
+                                                                                                                                                                                                        
+        BEGIN
+                                                                                                                                                                                                                                                
+            SELECT 400 AS ResultStatus, 'No valid employee IDs provided' AS ResultMessage;
+                                                                                                                                                                   
+            RETURN;
+                                                                                                                                                                                                                                          
+        END
+                                                                                                                                                                                                                                                  
+
+                                                                                                                                                                                                                                                             
+        BEGIN TRANSACTION;
+                                                                                                                                                                                                                                   
+        
+                                                                                                                                                                                                                                                     
+        -- Soft-delete existing hiring team members for this job
+                                                                                                                                                                                             
+        UPDATE Tracket_Job_HiringTeam
+                                                                                                                                                                                                                        
+        SET IsDeleted = 1,
+                                                                                                                                                                                                                                   
+            UpdatedBy = @UserActionBy,
+                                                                                                                                                                                                                       
+            UpdatedDate = GETDATE()
+                                                                                                                                                                                                                          
+        WHERE JobId = @JobId
+                                                                                                                                                                                                                                 
+        AND ISNULL(IsDeleted, 0) = 0;
+                                                                                                                                                                                                                        
+        
+                                                                                                                                                                                                                                                     
+        -- Insert ONLY validated employee IDs
+                                                                                                                                                                                                                
+        INSERT INTO Tracket_Job_HiringTeam (JobId, EmployeeId, IsDeleted, CreatedBy, CreatedDate)
+                                                                                                                                                            
+        SELECT 
+                                                                                                                                                                                                                                              
+            @JobId,
+                                                                                                                                                                                                                                          
+            EmployeeId,
+                                                                                                                                                                                                                                      
+            0,
+                                                                                                                                                                                                                                               
+            @UserActionBy,
+                                                                                                                                                                                                                                   
+            GETDATE()
+                                                                                                                                                                                                                                        
+        FROM @ValidEmployees;
+                                                                                                                                                                                                                                
+        
+                                                                                                                                                                                                                                                     
+        COMMIT TRANSACTION;
+                                                                                                                                                                                                                                  
+        
+                                                                                                                                                                                                                                                     
+        SELECT 200 AS ResultStatus, 'Hiring team saved successfully' AS ResultMessage;
+                                                                                                                                                                       
+
+                                                                                                                                                                                                                                                             
+        SELECT (
+                                                                                                                                                                                                                                             
+            SELECT 
+                                                                                                                                                                                                                                          
+                @JobId AS jobId,
+                                                                                                                                                                                                                             
+                (
+                                                                                                                                                                                                                                            
+                    SELECT 
+                                                                                                                                                                                                                                  
+                        e.EmployeeId,
+                                                                                                                                                                                                                        
+                        CAST(e.Guid AS NVARCHAR(36)) AS id,
+                                                                                                                                                                                                  
+                        e.FirstName + ' ' + e.LastName AS name,
+                                                                                                                                                                                              
+                        ISNULL(ds.Title, '') AS designation,
+                                                                                                                                                                                                 
+                        ISNULL(dept.DepartmentName, '') AS department,
+                                                                                                                                                                                       
+                        ISNULL(e.ProfilePictureUrl, '') AS profileImage
+                                                                                                                                                                                      
+                    FROM Tracket_Job_HiringTeam jt
+                                                                                                                                                                                                           
+                    INNER JOIN Tracket_Master_Employees e ON jt.EmployeeId = e.EmployeeId
+                                                                                                                                                                    
+                    LEFT JOIN Tracket_Master_Designation ds ON e.DesignationId = ds.DesignationId
+                                                                                                                                                            
+                    LEFT JOIN Tracket_Master_Department dept ON e.DepartmentId = dept.DepartmentId
+                                                                                                                                                           
+                    WHERE jt.JobId = @JobId
+                                                                                                                                                                                                                  
+                    AND ISNULL(jt.IsDeleted, 0) = 0
+                                                                                                                                                                                                          
+                    AND ISNULL(e.IsDeleted, 0) = 0
+                                                                                                                                                                                                           
+                    FOR JSON PATH
+                                                                                                                                                                                                                            
+                ) AS teamMembers
+                                                                                                                                                                                                                             
+            FOR JSON PATH, WITHOUT_ARRAY_WRAPPER
+                                                                                                                                                                                                             
+        ) AS JsonData;
+                                                                                                                                                                                                                                       
+
+                                                                                                                                                                                                                                                             
+    END TRY
+                                                                                                                                                                                                                                                  
+    BEGIN CATCH
+                                                                                                                                                                                                                                              
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+                                                                                                                                                                                                             
+        SELECT 500 AS ResultStatus, ERROR_MESSAGE() AS ResultMessage;
+                                                                                                                                                                                        
+    END CATCH
+                                                                                                                                                                                                                                                
+END
+                                                                                                                                                                                                                                                          

@@ -1,0 +1,72 @@
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.sln.docstates
+.vs/
+
+# Environment Variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDEs and Editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# Logs and databases
+*.log
+*.sqlite
+*.sqlite3
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Project specific temporary / output files
+artifacts/
+output.txt
+sp_out.txt
+sp_out_utf8.txt
+sp_get_out.txt
+sp_get_out_utf8.txt
+sp_getbyid_output.txt
+sp_output.txt
+USP_AddEditCandidate_lines.txt
+USP_AddEditCandidate_params.txt
+scratch.log
+test.mp4
+
+# SQL files
+*.sql
+
+# SVN files
+.svn/
+*.svn-base
+

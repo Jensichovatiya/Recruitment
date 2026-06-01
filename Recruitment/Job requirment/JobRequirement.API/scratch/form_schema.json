@@ -1,0 +1,16 @@
+SchemaJSON
+----------
+{
+  "settings": {
+    "name": "Create account",
+    "previewFull": false,
+    "previewWidth": 480,
+    "nesting": true,
+    "endpoint": "",
+    "method": "post",
+    "uniqueId": false,
+    "liveValidation": "default",
+    "size": "medium",
+    "forceLabels
+
+(1 rows affected)
