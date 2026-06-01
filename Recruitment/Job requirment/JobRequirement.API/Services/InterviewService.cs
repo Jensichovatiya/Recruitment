@@ -213,6 +213,7 @@ namespace JobRequirement.API.Services
                     lookups.Locations = ds.Tables.Count > 2 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[2]) : new List<LookupItemDto>();
                     lookups.Candidates = ds.Tables.Count > 3 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[3]) : new List<LookupItemDto>();
                     lookups.Jobs = ds.Tables.Count > 4 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[4]) : new List<LookupItemDto>();
+                    lookups.Interviewers = ds.Tables.Count > 5 ? DataRowToObject.CreateListFromTable<LookupItemDto>(ds.Tables[5]) : new List<LookupItemDto>();
                 }
 
                 return new ApiResponseModel<InterviewLookupsDto>

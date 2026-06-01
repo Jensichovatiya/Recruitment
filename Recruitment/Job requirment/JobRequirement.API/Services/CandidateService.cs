@@ -12,10 +12,12 @@ namespace JobRequirement.API.Services
     public class CandidateService : ICandidateService
     {
         private readonly GeneralFunctions _gf;
+        private readonly IAssessmentService _assessmentService;
 
-        public CandidateService(GeneralFunctions gf)
+        public CandidateService(GeneralFunctions gf, IAssessmentService assessmentService)
         {
             _gf = gf;
+            _assessmentService = assessmentService;
         }
         #region Candidates
 
@@ -318,7 +320,7 @@ namespace JobRequirement.API.Services
         {
             try
             {
-                string query = $"EXEC USP_MoveCandidateStage @CandidateId={request.CandidateId}, @StageId={request.StageId}, @Rating={request.Rating}, @Notes=N'{(request.Notes ?? "").Replace("'", "''")}', @ProcessedBy=N'{(request.ProcessedBy ?? "Admin").Replace("'", "''")}'";
+                string query = $"EXEC USP_MoveCandidateStage @CandidateId={request.CandidateId}, @ApplicationId={request.ApplicationId}, @StageId={request.StageId}, @Rating={request.Rating}, @Notes=N'{(request.Notes ?? "").Replace("'", "''")}', @ProcessedBy=N'{(request.ProcessedBy ?? "Admin").Replace("'", "''")}'";
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
 
                 if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
@@ -329,6 +331,33 @@ namespace JobRequirement.API.Services
                 var row = ds.Tables[0].Rows[0];
                 int statusCode = Convert.ToInt32(row["ResultStatus"]);
                 string message = row["ResultMessage"]?.ToString() ?? "";
+
+                // Automation: Auto-assign quiz if the stage requires it
+                if (statusCode == 200)
+                {
+                    try
+                    {
+                        string checkQuizQuery = $"EXEC USP_GetStageQuizRequirements @StageId={request.StageId}";
+                        DataSet quizDs = await _gf.GetDataSetFromQueryAsync(checkQuizQuery);
+                        if (quizDs != null && quizDs.Tables.Count > 0 && quizDs.Tables[0].Rows.Count > 0)
+                        {
+                            var qRow = quizDs.Tables[0].Rows[0];
+                            bool requireQuiz = qRow["RequireQuiz"] != DBNull.Value && Convert.ToBoolean(qRow["RequireQuiz"]);
+                            string quizIdStr = qRow["QuizId"]?.ToString();
+                            
+                            if (requireQuiz && !string.IsNullOrEmpty(quizIdStr) && Guid.TryParse(quizIdStr, out Guid quizGuid))
+                            {
+                                // Auto-assign the assessment attempt to the candidate!
+                                await _assessmentService.StartAttemptAsync(quizGuid, request.CandidateId, null);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log error but don't fail the move
+                        Console.WriteLine($"Error auto-assigning quiz: {ex.Message}");
+                    }
+                }
 
                 return new ApiResponseModel<bool>
                 {
@@ -348,7 +377,8 @@ namespace JobRequirement.API.Services
         {
             try
             {
-                string query = $"EXEC USP_AddCandidateStageNote @CandidateId={request.CandidateId}, @StageId={request.StageId}, @NoteText=N'{(request.NoteText ?? "").Replace("'", "''")}', @CreatedBy=N'{(request.CreatedBy ?? "Admin").Replace("'", "''")}'";
+                int isPublicInt = request.IsPublic ? 1 : 0;
+                string query = $"EXEC USP_AddCandidateStageNote @CandidateId={request.CandidateId}, @ApplicationId={request.ApplicationId}, @StageId={request.StageId}, @NoteText=N'{(request.NoteText ?? "").Replace("'", "''")}', @CreatedBy=N'{(request.CreatedBy ?? "Admin").Replace("'", "''")}', @IsPublic={isPublicInt}";
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
 
                 if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
@@ -374,7 +404,37 @@ namespace JobRequirement.API.Services
             }
         }
 
-        public async Task<ApiResponseModel<List<ActivityTimelineDto>>> GetActivityTimeline(string id)
+        public async Task<ApiResponseModel<bool>> UpdateCandidateRating(UpdateRatingRequest request)
+        {
+            try
+            {
+                string query = $"EXEC USP_UpdateCandidateRating @CandidateId={request.CandidateId}, @StageId={request.StageId}, @Rating={request.Rating}, @ProcessedBy=N'{(request.ProcessedBy ?? "Admin").Replace("'", "''")}'";
+                DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
+
+                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                {
+                    return new ApiResponseModel<bool> { Success = false, Message = "No response from database", Data = false, StatusCode = 500 };
+                }
+
+                var row = ds.Tables[0].Rows[0];
+                int statusCode = Convert.ToInt32(row["ResultStatus"]);
+                string message = row["ResultMessage"]?.ToString() ?? "";
+
+                return new ApiResponseModel<bool>
+                {
+                    Success = statusCode == 200,
+                    Message = message,
+                    StatusCode = statusCode,
+                    Data = statusCode == 200
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<bool> { Success = false, Message = "Error", Errors = new List<string> { ex.Message }, Data = false, StatusCode = 500 };
+            }
+        }
+
+        public async Task<ApiResponseModel<List<UnifiedTimelineDto>>> GetActivityTimeline(string id)
         {
             try
             {
@@ -383,32 +443,47 @@ namespace JobRequirement.API.Services
 
                 if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
                 {
-                    return new ApiResponseModel<List<ActivityTimelineDto>> { Success = false, Message = "No response from database", StatusCode = 500 };
+                    return new ApiResponseModel<List<UnifiedTimelineDto>> { Success = true, Message = "No activity found", StatusCode = 200, Data = new List<UnifiedTimelineDto>() };
                 }
 
-                var row = ds.Tables[0].Rows[0];
-                int statusCode = Convert.ToInt32(row["ResultStatus"]);
-                string message = row["ResultMessage"]?.ToString() ?? "";
+                var firstRow = ds.Tables[0].Rows[0];
+                int statusCode = firstRow.Table.Columns.Contains("ResultStatus") ? Convert.ToInt32(firstRow["ResultStatus"]) : 200;
+                string message = firstRow.Table.Columns.Contains("ResultMessage") ? firstRow["ResultMessage"]?.ToString() : "Success";
 
-                List<ActivityTimelineDto> list = new List<ActivityTimelineDto>();
-                if (statusCode == 200 && ds.Tables.Count > 1)
+                List<UnifiedTimelineDto> list = new List<UnifiedTimelineDto>();
+                if (statusCode == 200)
                 {
-                    DataTable dt = ds.Tables[1];
-                    foreach (DataRow r in dt.Rows)
+                    var dataTable = ds.Tables.Count > 1 ? ds.Tables[1] : ds.Tables[0];
+                    foreach (DataRow r in dataTable.Rows)
                     {
-                        list.Add(new ActivityTimelineDto
+                        string typeStr = r.Table.Columns.Contains("Type") ? r["Type"]?.ToString() : 
+                                        (r.Table.Columns.Contains("type") ? r["type"]?.ToString() : "");
+
+                        if (!string.IsNullOrEmpty(typeStr) && typeStr != "Success")
                         {
-                            Title = r.Table.Columns.Contains("Title") ? r["Title"]?.ToString() : "",
-                            Description = r.Table.Columns.Contains("Description") ? r["Description"]?.ToString() : "",
-                            Timestamp = r.Table.Columns.Contains("CreatedDate") && r["CreatedDate"] != DBNull.Value ? Convert.ToDateTime(r["CreatedDate"]).ToString("yyyy-MM-ddTHH:mm:ss") : "",
-                            User = r.Table.Columns.Contains("UserName") ? r["UserName"]?.ToString() : "",
-                            IconType = r.Table.Columns.Contains("IconType") ? r["IconType"]?.ToString() : "",
-                            Color = r.Table.Columns.Contains("Color") ? r["Color"]?.ToString() : ""
-                        });
+                            list.Add(new UnifiedTimelineDto
+                            {
+                                Type = typeStr,
+                                Title = (r.Table.Columns.Contains("Title") ? r["Title"] : (r.Table.Columns.Contains("title") ? r["title"] : ""))?.ToString() ?? "",
+                                Content = (r.Table.Columns.Contains("Content") ? r["Content"] : (r.Table.Columns.Contains("content") ? r["content"] : ""))?.ToString() ?? "",
+                                CreatedDate = (r.Table.Columns.Contains("CreatedDate") ? r["CreatedDate"] : (r.Table.Columns.Contains("createdDate") ? r["createdDate"] : ""))?.ToString() ?? "",
+                                UserName = (r.Table.Columns.Contains("UserName") ? r["UserName"] : (r.Table.Columns.Contains("userName") ? r["userName"] : ""))?.ToString() ?? "",
+                                
+                                CandidateId = r.Table.Columns.Contains("CandidateId") && r["CandidateId"] != DBNull.Value ? Convert.ToInt64(r["CandidateId"]) : (long?)null,
+                                CandidateName = r.Table.Columns.Contains("CandidateName") ? r["CandidateName"]?.ToString() : null,
+                                InterviewerName = r.Table.Columns.Contains("InterviewerName") ? r["InterviewerName"]?.ToString() : null,
+                                Location = r.Table.Columns.Contains("Location") ? r["Location"]?.ToString() : null,
+                                EventStatus = r.Table.Columns.Contains("EventStatus") ? r["EventStatus"]?.ToString() : null,
+                                EventDate = r.Table.Columns.Contains("EventDate") ? r["EventDate"]?.ToString() : null,
+                                EventTime = r.Table.Columns.Contains("EventTime") ? r["EventTime"]?.ToString() : null,
+                                Color = r.Table.Columns.Contains("Color") ? r["Color"]?.ToString() : null,
+                                ExtraDetails = r.Table.Columns.Contains("ExtraDetails") ? r["ExtraDetails"]?.ToString() : null
+                            });
+                        }
                     }
                 }
 
-                return new ApiResponseModel<List<ActivityTimelineDto>>
+                return new ApiResponseModel<List<UnifiedTimelineDto>>
                 {
                     Success = statusCode == 200,
                     Message = message,
@@ -418,7 +493,7 @@ namespace JobRequirement.API.Services
             }
             catch (Exception ex)
             {
-                return new ApiResponseModel<List<ActivityTimelineDto>> { Success = false, Message = "Error", Errors = new List<string> { ex.Message }, StatusCode = 500 };
+                return new ApiResponseModel<List<UnifiedTimelineDto>> { Success = false, Message = "Error", Errors = new List<string> { ex.Message }, StatusCode = 500 };
             }
         }
         #endregion

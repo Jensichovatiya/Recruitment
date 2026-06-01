@@ -374,6 +374,8 @@ namespace JobRequirement.API.Models
     {
         [JsonProperty("candidateId")]
         public long CandidateId { get; set; }
+        [JsonProperty("applicationId")]
+        public long ApplicationId { get; set; }
         [JsonProperty("stageId")]
         public int StageId { get; set; }
         [JsonProperty("rating")]
@@ -388,12 +390,27 @@ namespace JobRequirement.API.Models
     {
         [JsonProperty("candidateId")]
         public long CandidateId { get; set; }
+        [JsonProperty("applicationId")]
+        public long ApplicationId { get; set; }
         [JsonProperty("stageId")]
         public int StageId { get; set; }
         [JsonProperty("noteText")]
         public string NoteText { get; set; }
         [JsonProperty("createdBy")]
         public string CreatedBy { get; set; }
+        [JsonProperty("isPublic")]
+        public bool IsPublic { get; set; } = false;
+    }
+    public class UpdateRatingRequest
+    {
+        [JsonProperty("candidateId")]
+        public long CandidateId { get; set; }
+        [JsonProperty("stageId")]
+        public int StageId { get; set; }
+        [JsonProperty("rating")]
+        public int Rating { get; set; }
+        [JsonProperty("processedBy")]
+        public string ProcessedBy { get; set; }
     }
 
 }

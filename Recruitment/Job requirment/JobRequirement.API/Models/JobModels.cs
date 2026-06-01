@@ -9,6 +9,21 @@ namespace JobRequirement.API.Models
         public int PipelineId { get; set; }
     }
 
+    public class JobNoteDto
+    {
+        public long NoteId { get; set; }
+        public long JobId { get; set; }
+        public string NoteText { get; set; }
+        public string UserName { get; set; }
+        public string CreatedDate { get; set; }
+    }
+
+    public class AddJobNoteRequest
+    {
+        public long JobId { get; set; }
+        public string NoteText { get; set; }
+    }
+
     public class JobRequest
     {
         [JsonProperty("id")]
@@ -380,6 +395,42 @@ namespace JobRequirement.API.Models
         [JsonProperty("userName")]
         [JsonPropertyName("userName")]
         public string UserName { get; set; }
+
+        [JsonProperty("candidateId")]
+        [JsonPropertyName("candidateId")]
+        public long? CandidateId { get; set; }
+
+        [JsonProperty("candidateName")]
+        [JsonPropertyName("candidateName")]
+        public string CandidateName { get; set; }
+
+        [JsonProperty("interviewerName")]
+        [JsonPropertyName("interviewerName")]
+        public string InterviewerName { get; set; }
+
+        [JsonProperty("location")]
+        [JsonPropertyName("location")]
+        public string Location { get; set; }
+
+        [JsonProperty("eventStatus")]
+        [JsonPropertyName("eventStatus")]
+        public string EventStatus { get; set; }
+
+        [JsonProperty("eventDate")]
+        [JsonPropertyName("eventDate")]
+        public string EventDate { get; set; }
+
+        [JsonProperty("eventTime")]
+        [JsonPropertyName("eventTime")]
+        public string EventTime { get; set; }
+
+        [JsonProperty("color")]
+        [JsonPropertyName("color")]
+        public string Color { get; set; }
+
+        [JsonProperty("extraDetails")]
+        [JsonPropertyName("extraDetails")]
+        public string ExtraDetails { get; set; }
     }
 
     public class TimelineNotesData

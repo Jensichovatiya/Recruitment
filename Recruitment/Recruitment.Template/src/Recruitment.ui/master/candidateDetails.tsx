@@ -58,14 +58,7 @@ function DetailField({ icon: Icon, label, value, isLink, isPrimary }: {
   )
 }
 
-/* ── Per-stage evaluation mock data ─────────────────────────────────────────── */
-const STAGE_EVAL: Record<string, { note: string; rating: number; by: string; date: string }> = {
-  applied: { note: 'Application received via career page. Resume looks strong.', rating: 4, by: 'System', date: 'Apr 10, 2026' },
-  screening: { note: 'Phone screening completed. Good communication, meets basic requirements.', rating: 3, by: 'Kavita Joshi', date: 'Apr 12, 2026' },
-  'technical round': { note: 'Technical interview scheduled. Candidate showed strong problem-solving skills.', rating: 4, by: 'Amit Patel', date: 'Apr 15, 2026' },
-  offer: { note: 'Offer letter prepared. Salary negotiation in progress.', rating: 5, by: 'Sneha Patel', date: 'Apr 18, 2026' },
-  hired: { note: 'Offer accepted. Onboarding scheduled for next Monday.', rating: 5, by: 'HR System', date: 'Apr 20, 2026' },
-}
+// Mock data removed. Relying entirely on candidate.evaluationHistory
 
 export function CandidateDetails({ id, onStageChange }: { id: string; onStageChange?: () => void }) {
   const [candidate, setCandidate] = useState<CandidateResponse | null>(null)
@@ -512,7 +505,6 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
               <div className="space-y-3">
                 {PIPELINE_STAGES.map((stage, i) => {
                   const hist = candidate.evaluationHistory?.find(h => h.stageName?.toLowerCase() === stage.toLowerCase())
-                  const eval_ = STAGE_EVAL[stage]
                   const isCompleted = i < currentIdx
                   const isCurrent = i === currentIdx
                   const isFuture = i > currentIdx
@@ -539,7 +531,7 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
                                 <span className="text-[10px] text-muted-foreground ml-1">{rating}/5</span>
                               </div>
                             ) : (
-                              (eval_ || hist) && <><Stars count={eval_?.rating || hist?.statusRating || 0} /><span className="text-[10px] text-muted-foreground ml-1">{eval_?.rating || hist?.statusRating || 0}/5</span></>
+                              hist && <><Stars count={hist.statusRating || 0} /><span className="text-[10px] text-muted-foreground ml-1">{hist.statusRating || 0}/5</span></>
                             )}
                           </div>
                         )}
@@ -547,9 +539,9 @@ export function CandidateDetails({ id, onStageChange }: { id: string; onStageCha
                       
                       {(isCompleted || isCurrent) && (
                         <div className="ml-8 space-y-2">
-                          <p className="text-xs text-muted-foreground">{eval_?.note || hist?.feedback}</p>
+                          <p className="text-xs text-muted-foreground">{hist?.feedback || (isCompleted ? 'Moved to stage successfully' : 'Pending action')}</p>
                           <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                            <span className="font-medium text-foreground">{eval_?.by || hist?.processedBy || 'System'}</span><span>·</span><span>{eval_?.date || (hist?.timestamp ? new Date(hist.timestamp).toLocaleDateString() : 'Just now')}</span>
+                            <span className="font-medium text-foreground">{hist?.processedBy || 'System'}</span><span>·</span><span>{hist?.timestamp ? new Date(hist.timestamp).toLocaleDateString() : 'Just now'}</span>
                           </div>
 
                           {/* Extra notes from database - filtered for uniqueness */}

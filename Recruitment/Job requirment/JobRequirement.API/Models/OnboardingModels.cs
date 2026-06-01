@@ -14,6 +14,9 @@ namespace JobRequirement.API.Models
         [JsonProperty("onboardingDate")]
         [JsonPropertyName("onboardingDate")]
         public DateTime OnboardingDate { get; set; }
+        [JsonProperty("endDate")]
+        [JsonPropertyName("endDate")]
+        public DateTime? EndDate { get; set; }
         [JsonProperty("startTime")]
         [JsonPropertyName("startTime")]
         public string StartTime { get; set; }
@@ -51,6 +54,7 @@ namespace JobRequirement.API.Models
         public long OnboardingId { get; set; }
         public string Title { get; set; }
         public DateTime OnboardingDate { get; set; }
+        public DateTime? EndDate { get; set; }
         public string StartTime { get; set; }
         public string EndTime { get; set; }
         public bool? IsAllDay { get; set; }
@@ -58,6 +62,7 @@ namespace JobRequirement.API.Models
         public string RepeatPattern { get; set; }
         public long? CandidateId { get; set; }
         public long? JobId { get; set; }
+        public string JobName { get; set; }
         public string DepartmentName { get; set; }
         public string Description { get; set; }
         public bool? IsDeleted { get; set; }

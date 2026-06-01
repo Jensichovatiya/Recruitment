@@ -59,6 +59,13 @@ namespace JobRequirement.API.Controllers
             return result.Success ? Ok(result) : BadRequest(result);
         }
 
+        [HttpPost("UpdateStageRating")]
+        public async Task<IActionResult> UpdateStageRatingAsync([FromBody] UpdateRatingRequest request)
+        {
+            var result = await _candidateService.UpdateCandidateRating(request);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+
         [HttpDelete("delete/{id}")]
         public async Task<IActionResult> DeleteCandidateAsync(string id)
         {

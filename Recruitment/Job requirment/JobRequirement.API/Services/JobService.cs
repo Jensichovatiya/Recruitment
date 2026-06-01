@@ -422,11 +422,11 @@ namespace JobRequirement.API.Services
             }
         }
 
-        public async Task<ApiResponseModel<List<UnifiedTimelineDto>>> GetJobTimeline(string id)
+        public async Task<ApiResponseModel<List<UnifiedTimelineDto>>> GetJobTimeline(string id, int pageNumber = 1, int pageSize = 5)
         {
             try
             {
-                string query = $"EXEC USP_GetJobTimeline @JobId=N'{id.Replace("'", "''")}'";
+                string query = $"EXEC USP_GetJobTimeline @JobId=N'{id.Replace("'", "''")}', @PageNumber={pageNumber}, @PageSize={pageSize}";
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
 
                 if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
@@ -438,18 +438,21 @@ namespace JobRequirement.API.Services
                 var firstRow = ds.Tables[0].Rows[0];
                 int statusCode = firstRow.Table.Columns.Contains("ResultStatus") ? Convert.ToInt32(firstRow["ResultStatus"]) : 200;
                 string message = firstRow.Table.Columns.Contains("ResultMessage") ? firstRow["ResultMessage"]?.ToString() : "Success";
+                int totalRecords = firstRow.Table.Columns.Contains("TotalRecords") && firstRow["TotalRecords"] != DBNull.Value ? Convert.ToInt32(firstRow["TotalRecords"]) : 0;
 
                 List<UnifiedTimelineDto> list = new List<UnifiedTimelineDto>();
 
                 if (statusCode == 200)
                 {
-                    foreach (DataRow r in ds.Tables[0].Rows)
+                    var dataTable = ds.Tables.Count > 1 ? ds.Tables[1] : ds.Tables[0];
+                    foreach (DataRow r in dataTable.Rows)
                     {
                         // Check for Type column by index or name
                         string typeStr = r.Table.Columns.Contains("Type") ? r["Type"]?.ToString() : 
                                         (r.Table.Columns.Contains("type") ? r["type"]?.ToString() : "");
 
-                        if (!string.IsNullOrEmpty(typeStr))
+                        // Skip status headers or success placeholders if they are not actual events
+                        if (!string.IsNullOrEmpty(typeStr) && typeStr != "Success")
                         {
                             list.Add(new UnifiedTimelineDto
                             {
@@ -457,7 +460,17 @@ namespace JobRequirement.API.Services
                                 Title = (r.Table.Columns.Contains("Title") ? r["Title"] : (r.Table.Columns.Contains("title") ? r["title"] : ""))?.ToString() ?? "",
                                 Content = (r.Table.Columns.Contains("Content") ? r["Content"] : (r.Table.Columns.Contains("content") ? r["content"] : ""))?.ToString() ?? "",
                                 CreatedDate = (r.Table.Columns.Contains("CreatedDate") ? r["CreatedDate"] : (r.Table.Columns.Contains("createdDate") ? r["createdDate"] : ""))?.ToString() ?? "",
-                                UserName = (r.Table.Columns.Contains("UserName") ? r["UserName"] : (r.Table.Columns.Contains("userName") ? r["userName"] : ""))?.ToString() ?? ""
+                                UserName = (r.Table.Columns.Contains("UserName") ? r["UserName"] : (r.Table.Columns.Contains("userName") ? r["userName"] : ""))?.ToString() ?? "",
+                                
+                                CandidateId = r.Table.Columns.Contains("CandidateId") && r["CandidateId"] != DBNull.Value ? Convert.ToInt64(r["CandidateId"]) : (long?)null,
+                                CandidateName = r.Table.Columns.Contains("CandidateName") ? r["CandidateName"]?.ToString() : null,
+                                InterviewerName = r.Table.Columns.Contains("InterviewerName") ? r["InterviewerName"]?.ToString() : null,
+                                Location = r.Table.Columns.Contains("Location") ? r["Location"]?.ToString() : null,
+                                EventStatus = r.Table.Columns.Contains("EventStatus") ? r["EventStatus"]?.ToString() : null,
+                                EventDate = r.Table.Columns.Contains("EventDate") ? r["EventDate"]?.ToString() : null,
+                                EventTime = r.Table.Columns.Contains("EventTime") ? r["EventTime"]?.ToString() : null,
+                                Color = r.Table.Columns.Contains("Color") ? r["Color"]?.ToString() : null,
+                                ExtraDetails = r.Table.Columns.Contains("ExtraDetails") ? r["ExtraDetails"]?.ToString() : null
                             });
                         }
                     }
@@ -468,6 +481,7 @@ namespace JobRequirement.API.Services
                     Success = statusCode == 200,
                     Message = message,
                     StatusCode = statusCode,
+                    TotalRecords = totalRecords,
                     Data = list
                 };
             }
@@ -570,7 +584,7 @@ namespace JobRequirement.API.Services
 
                 if (ds == null || ds.Tables.Count == 0)
                 {
-                    return new ApiResponseModel<List<string>> { Success = true, Message = "No questions found", StatusCode = 200, Data = new List<string>() };
+                    return new ApiResponseModel<List<string>> { Success = true, Message = "Success", StatusCode = 200, Data = new List<string>() };
                 }
 
                 List<string> list = new List<string>();
@@ -597,6 +611,129 @@ namespace JobRequirement.API.Services
             {
                 return new ApiResponseModel<List<string>> { Success = false, Message = "Error", Errors = new List<string> { ex.Message }, StatusCode = 500 };
             }
+        }
+        #endregion
+
+        #region Job Notes
+        public async Task<ApiResponseModel<List<JobNoteDto>>> GetJobNotes(string jobId)
+        {
+            try
+            {
+                string query = $"EXEC USP_GetJobNotes @JobId=N'{jobId.Replace("'", "''")}'";
+                DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
+
+                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                    return new ApiResponseModel<List<JobNoteDto>> { Success = true, Message = "Success", StatusCode = 200, Data = new List<JobNoteDto>() };
+
+                var firstRow = ds.Tables[0].Rows[0];
+                int statusCode = firstRow.Table.Columns.Contains("ResultStatus") ? Convert.ToInt32(firstRow["ResultStatus"]) : 200;
+                string message = firstRow.Table.Columns.Contains("ResultMessage") ? firstRow["ResultMessage"]?.ToString() : "Success";
+
+                List<JobNoteDto> list = new List<JobNoteDto>();
+
+                if (statusCode == 200)
+                {
+                    var dataTable = ds.Tables.Count > 1 ? ds.Tables[1] : ds.Tables[0];
+                    foreach (DataRow r in dataTable.Rows)
+                    {
+                        list.Add(new JobNoteDto
+                        {
+                            NoteId = r.Table.Columns.Contains("NoteId") && r["NoteId"] != DBNull.Value ? Convert.ToInt64(r["NoteId"]) : 0,
+                            JobId = r.Table.Columns.Contains("JobId") && r["JobId"] != DBNull.Value ? Convert.ToInt64(r["JobId"]) : 0,
+                            NoteText = r.Table.Columns.Contains("NoteText") ? r["NoteText"]?.ToString() : "",
+                            UserName = r.Table.Columns.Contains("UserName") ? r["UserName"]?.ToString() : "",
+                            CreatedDate = r.Table.Columns.Contains("CreatedDate") ? r["CreatedDate"]?.ToString() : ""
+                        });
+                    }
+                }
+
+                return new ApiResponseModel<List<JobNoteDto>>
+                {
+                    Success = statusCode == 200,
+                    Message = message,
+                    StatusCode = statusCode,
+                    Data = list
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<List<JobNoteDto>> { Success = false, Message = ex.Message, StatusCode = 500 };
+            }
+        }
+
+        public async Task<ApiResponseModel<bool>> AddJobNote(string jobId, string noteText, string createdBy)
+        {
+            try
+            {
+                long actualJobId = await GetActualJobId(jobId);
+                if (actualJobId == 0) return new ApiResponseModel<bool> { Success = false, Message = "Invalid JobId", StatusCode = 400 };
+
+                string query = $"EXEC USP_AddJobNote @JobId={actualJobId}, @NoteText=N'{noteText.Replace("'", "''")}', @CreatedBy=N'{createdBy.Replace("'", "''")}'";
+                DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
+
+                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                    return new ApiResponseModel<bool> { Success = false, Message = "Failed to add note", StatusCode = 500 };
+
+                var firstRow = ds.Tables[0].Rows[0];
+                int statusCode = firstRow.Table.Columns.Contains("ResultStatus") ? Convert.ToInt32(firstRow["ResultStatus"]) : 200;
+                string message = firstRow.Table.Columns.Contains("ResultMessage") ? firstRow["ResultMessage"]?.ToString() : "Success";
+
+                return new ApiResponseModel<bool>
+                {
+                    Success = statusCode == 200,
+                    Message = message,
+                    StatusCode = statusCode,
+                    Data = statusCode == 200
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<bool> { Success = false, Message = ex.Message, StatusCode = 500 };
+            }
+        }
+
+        public async Task<ApiResponseModel<bool>> DeleteJobNote(string jobId, long noteId)
+        {
+            try
+            {
+                long actualJobId = await GetActualJobId(jobId);
+                if (actualJobId == 0) return new ApiResponseModel<bool> { Success = false, Message = "Invalid JobId", StatusCode = 400 };
+
+                string query = $"EXEC USP_DeleteJobNote @JobId={actualJobId}, @NoteId={noteId}";
+                DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
+
+                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                    return new ApiResponseModel<bool> { Success = false, Message = "Failed to delete note", StatusCode = 500 };
+
+                var firstRow = ds.Tables[0].Rows[0];
+                int statusCode = firstRow.Table.Columns.Contains("ResultStatus") ? Convert.ToInt32(firstRow["ResultStatus"]) : 200;
+                string message = firstRow.Table.Columns.Contains("ResultMessage") ? firstRow["ResultMessage"]?.ToString() : "Success";
+
+                return new ApiResponseModel<bool>
+                {
+                    Success = statusCode == 200,
+                    Message = message,
+                    StatusCode = statusCode,
+                    Data = statusCode == 200
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<bool> { Success = false, Message = ex.Message, StatusCode = 500 };
+            }
+        }
+
+        private async Task<long> GetActualJobId(string jobId)
+        {
+            if (long.TryParse(jobId, out long parsedId)) return parsedId;
+            
+            string query = $"SELECT JobId FROM Tracket_Master_job WHERE Guid = N'{jobId.Replace("'", "''")}'";
+            System.Data.DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
+            if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+            {
+                return Convert.ToInt64(ds.Tables[0].Rows[0]["JobId"]);
+            }
+            return 0;
         }
         #endregion
     }

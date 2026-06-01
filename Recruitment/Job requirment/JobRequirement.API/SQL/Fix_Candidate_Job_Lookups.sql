@@ -1,6 +1,17 @@
 USE [Job Recruitment]
 GO
 
+IF NOT EXISTS (
+    SELECT 1 
+    FROM sys.columns 
+    WHERE object_id = OBJECT_ID('Tracket_Master_Interview') 
+      AND name = 'EndDate'
+)
+BEGIN
+    ALTER TABLE Tracket_Master_Interview ADD EndDate DATETIME NULL;
+END
+GO
+
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -68,6 +79,11 @@ BEGIN
             FROM Tracket_Master_Job
             WHERE ISNULL(IsDeleted, 0) = 0
             ORDER BY JobTitle;
+
+            -- Table 6: Employees/Interviewers
+            SELECT CAST(EmployeeId AS NVARCHAR(100)) AS Id, FirstName + ' ' + LastName AS Name 
+            FROM Tracket_Master_Employees 
+            WHERE IsDeleted = 0 AND IsActive = 1;
         END
         ELSE
         BEGIN
@@ -113,6 +129,11 @@ BEGIN
     SELECT JobId AS Id, JobTitle AS Name 
     FROM Tracket_Master_job 
     WHERE IsDeleted = 0;
+
+    -- Result Set 5: Employees/Interviewers
+    SELECT CAST(EmployeeId AS NVARCHAR(100)) AS Id, FirstName + ' ' + LastName AS Name 
+    FROM Tracket_Master_Employees 
+    WHERE IsDeleted = 0 AND IsActive = 1;
 END
 GO
 
@@ -127,6 +148,7 @@ BEGIN
             @GuidStr NVARCHAR(36), 
             @Title NVARCHAR(255), 
             @InterviewDate DATETIME, 
+            @EndDate DATETIME, 
             @StartTime NVARCHAR(50), 
             @EndTime NVARCHAR(50), 
             @IsAllDay BIT, 
@@ -134,6 +156,7 @@ BEGIN
             @RepeatPattern NVARCHAR(100), 
             @CandidateId BIGINT, 
             @JobId BIGINT, 
+            @InterviewerId BIGINT, 
             @Location NVARCHAR(MAX), 
             @Description NVARCHAR(MAX), 
             @UserActionBy NVARCHAR(100), 
@@ -145,6 +168,7 @@ BEGIN
         @GuidStr = id, 
         @Title = title, 
         @InterviewDate = interviewDate, 
+        @EndDate = endDate, 
         @StartTime = startTime, 
         @EndTime = endTime, 
         @IsAllDay = isAllDay, 
@@ -152,15 +176,16 @@ BEGIN
         @RepeatPattern = repeatPattern, 
         @CandidateId = candidateId, 
         @JobId = jobId, 
+        @InterviewerId = interviewerId, 
         @Location = location, 
         @Description = description, 
         @UserActionBy = userActionBy, 
         @SourceFrom = sourceFrom
     FROM OPENJSON(@JsonData)
     WITH (
-        interviewId INT, id NVARCHAR(36), title NVARCHAR(255), interviewDate DATETIME, 
+        interviewId INT, id NVARCHAR(36), title NVARCHAR(255), interviewDate DATETIME, endDate DATETIME, 
         startTime NVARCHAR(50), endTime NVARCHAR(50), isAllDay BIT, isMultiDay BIT, 
-        repeatPattern NVARCHAR(100), candidateId BIGINT, jobId BIGINT, 
+        repeatPattern NVARCHAR(100), candidateId BIGINT, jobId BIGINT, interviewerId BIGINT, 
         location NVARCHAR(MAX), description NVARCHAR(MAX), userActionBy NVARCHAR(100), sourceFrom NVARCHAR(100)
     );
 
@@ -174,6 +199,7 @@ BEGIN
         UPDATE Tracket_Master_Interview
         SET Title = ISNULL(@Title, Title),
             InterviewDate = ISNULL(@InterviewDate, InterviewDate),
+            EndDate = ISNULL(@EndDate, EndDate),
             StartTime = ISNULL(@StartTime, StartTime),
             EndTime = ISNULL(@EndTime, EndTime),
             IsAllDay = ISNULL(@IsAllDay, IsAllDay),
@@ -181,6 +207,7 @@ BEGIN
             RepeatPattern = ISNULL(@RepeatPattern, RepeatPattern),
             CandidateId = ISNULL(@CandidateId, CandidateId),
             JobId = ISNULL(@JobId, JobId),
+            InterviewerId = ISNULL(@InterviewerId, InterviewerId),
             Location = ISNULL(@Location, Location),
             Description = ISNULL(@Description, Description),
             UpdatedBy = @UserActionBy,
@@ -197,13 +224,13 @@ BEGIN
         -- Insert Case
         DECLARE @NewGuid UNIQUEIDENTIFIER = NEWID();
         INSERT INTO Tracket_Master_Interview (
-            Guid, Title, InterviewDate, StartTime, EndTime, IsAllDay, IsMultiDay, 
-            RepeatPattern, CandidateId, JobId, Location, Description, CreatedBy, CreatedDate, CreatedFrom
+            Guid, Title, InterviewDate, EndDate, StartTime, EndTime, IsAllDay, IsMultiDay, 
+            RepeatPattern, CandidateId, JobId, InterviewerId, Location, Description, CreatedBy, CreatedDate, CreatedFrom
         )
         VALUES (
-            @NewGuid, @Title, @InterviewDate, @StartTime, @EndTime, 
+            @NewGuid, @Title, @InterviewDate, @EndDate, @StartTime, @EndTime, 
             ISNULL(@IsAllDay, 0), ISNULL(@IsMultiDay, 0), @RepeatPattern, 
-            @CandidateId, @JobId, @Location, @Description, @UserActionBy, GETDATE(), @SourceFrom
+            @CandidateId, @JobId, @InterviewerId, @Location, @Description, @UserActionBy, GETDATE(), @SourceFrom
         );
         SET @InterviewId = SCOPE_IDENTITY();
     END

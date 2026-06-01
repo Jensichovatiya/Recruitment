@@ -19,8 +19,13 @@ namespace tutor.API.Models
         public string[] WhatYoullLearn { get; set; } = new string[0];
         public string[] Requirements { get; set; } = new string[0];
 
-        // Curriculum & Exam (Stored as JSON)
+        // Curriculum (Normalized)
+        public System.Collections.Generic.List<CourseSection> Sections { get; set; } = new System.Collections.Generic.List<CourseSection>();
+        
+        // Curriculum Raw Data
         public string? CurriculumData { get; set; }
+        
+        // Exam
         public string? ExamData { get; set; }
 
         public System.Collections.Generic.List<ReviewDto> Reviews { get; set; } = new System.Collections.Generic.List<ReviewDto>();
@@ -39,6 +44,7 @@ namespace tutor.API.Models
         public bool AutoCaptions { get; set; } = false;
 
         // Mandatory Columns
+        public string Status { get; set; } = "Draft";
         public bool IsActive { get; set; } = true;
         public bool IsDeleted { get; set; } = false;
         public string? CreatedBy { get; set; }
@@ -46,6 +52,60 @@ namespace tutor.API.Models
         public string? UpdatedBy { get; set; }
         public DateTime? UpdatedDate { get; set; }
         public string? SourceFrom { get; set; }
+    }
+
+    public class CourseSection
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public string Id { get; set; } = "";
+        
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; set; } = "";
+        
+        [System.Text.Json.Serialization.JsonPropertyName("lessons")]
+        public System.Collections.Generic.List<CourseLesson> Lessons { get; set; } = new System.Collections.Generic.List<CourseLesson>();
+    }
+
+    public class CourseLesson
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public string Id { get; set; } = "";
+        
+        [System.Text.Json.Serialization.JsonPropertyName("title")]
+        public string Title { get; set; } = "";
+        
+        [System.Text.Json.Serialization.JsonPropertyName("type")]
+        public string Type { get; set; } = "";
+        
+        [System.Text.Json.Serialization.JsonPropertyName("duration")]
+        public string? Duration { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("isFreePreview")]
+        public bool IsFreePreview { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("url")]
+        public string? Url { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("content")]
+        public string? Content { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("description")]
+        public string? Description { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("testId")]
+        public int? TestId { get; set; }
+        
+        [System.Text.Json.Serialization.JsonPropertyName("resources")]
+        public System.Collections.Generic.List<CourseResource>? Resources { get; set; }
+    }
+
+    public class CourseResource
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; set; } = "";
+        
+        [System.Text.Json.Serialization.JsonPropertyName("url")]
+        public string Url { get; set; } = "";
     }
 
     public class ReviewDto

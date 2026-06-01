@@ -33,8 +33,8 @@ const jobService = {
     return response.data;
   },
 
-  getTimeline: async (jobId: string | number): Promise<ApiResponse<any[]>> => {
-    const response = await apiClient.get<ApiResponse<any[]>>(`Job/GetJobTimeline/${jobId}`);
+  getTimeline: async (jobId: string | number, pageNumber: number = 1, pageSize: number = 5): Promise<ApiResponse<any[]>> => {
+    const response = await apiClient.get<ApiResponse<any[]>>(`Job/GetJobTimeline/${jobId}?pageNumber=${pageNumber}&pageSize=${pageSize}`);
     return response.data;
   },
 

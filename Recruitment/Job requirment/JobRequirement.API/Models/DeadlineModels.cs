@@ -17,6 +17,9 @@ namespace JobRequirement.API.Models
         [JsonProperty("deadlineDate")]
         [JsonPropertyName("deadlineDate")]
         public DateTime DeadlineDate { get; set; }
+        [JsonProperty("endDate")]
+        [JsonPropertyName("endDate")]
+        public DateTime? EndDate { get; set; }
         [JsonProperty("startTime")]
         [JsonPropertyName("startTime")]
         public string StartTime { get; set; }
@@ -62,6 +65,7 @@ namespace JobRequirement.API.Models
         public long DeadlineId { get; set; }
         public string Title { get; set; }
         public DateTime DeadlineDate { get; set; }
+        public DateTime? EndDate { get; set; }
         public string StartTime { get; set; }
         public string EndTime { get; set; }
         public bool? IsAllDay { get; set; }
@@ -72,6 +76,7 @@ namespace JobRequirement.API.Models
         public int? RelatedToId { get; set; }
         public long? CandidateId { get; set; }
         public long? JobId { get; set; }
+        public string JobName { get; set; }
         public long? EmployeeId { get; set; }
         public string Description { get; set; }
         public bool? IsDeleted { get; set; }

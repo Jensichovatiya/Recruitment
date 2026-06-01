@@ -55,9 +55,12 @@ BEGIN
     INSERT INTO @Results
     SELECT 
         CAST(i.Guid AS NVARCHAR(100)) AS Id, -- Changed to Guid
-        'Interview: ' + ISNULL(c.FirstName + ' ' + c.LastName, i.Title) AS Title,
+        ISNULL(i.Title, 'Interview') + CASE WHEN c.FirstName IS NOT NULL THEN ' - ' + c.FirstName + ' ' + ISNULL(c.LastName, '') ELSE '' END AS Title,
         CAST(i.InterviewDate AS DATETIME) + CAST(ISNULL(TRY_CAST(i.StartTime AS TIME), CAST('00:00' AS TIME)) AS DATETIME) AS StartDateTime,
-        CAST(i.InterviewDate AS DATETIME) + CAST(ISNULL(TRY_CAST(i.EndTime AS TIME), DATEADD(HOUR, 1, CAST('00:00' AS TIME))) AS DATETIME) AS EndDateTime,
+        CASE 
+            WHEN i.EndDate IS NOT NULL THEN i.EndDate
+            ELSE CAST(i.InterviewDate AS DATETIME) + CAST(ISNULL(TRY_CAST(i.EndTime AS TIME), DATEADD(HOUR, 1, CAST('00:00' AS TIME))) AS DATETIME)
+        END AS EndDateTime,
         'interview' AS CategoryType,
         '#3B82F6' AS ColorCode,
         i.Description,
@@ -70,8 +73,8 @@ BEGIN
     LEFT JOIN Tracket_Master_Candidate c ON i.CandidateId = c.CandidateId AND ISNULL(c.IsDeleted, 0) = 0
     WHERE ISNULL(i.IsDeleted, 0) = 0
     AND i.InterviewDate IS NOT NULL
-    AND i.InterviewDate >= @StartDate
-    AND i.InterviewDate <= @EndDate;
+    AND i.InterviewDate <= @EndDate
+    AND ISNULL(i.EndDate, i.InterviewDate) >= @StartDate;
 
     -- 3. Todos (TIME data type)
     INSERT INTO @Results

@@ -14,6 +14,9 @@ namespace JobRequirement.API.Models
         [JsonProperty("todoDate")]
         [JsonPropertyName("todoDate")]
         public DateTime TodoDate { get; set; }
+        [JsonProperty("endDate")]
+        [JsonPropertyName("endDate")]
+        public DateTime? EndDate { get; set; }
         [JsonProperty("startTime")]
         [JsonPropertyName("startTime")]
         public string StartTime { get; set; }
@@ -57,6 +60,8 @@ namespace JobRequirement.API.Models
         public string Title { get; set; }
         [JsonProperty("todoDate")]
         public DateTime TodoDate { get; set; }
+        [JsonProperty("endDate")]
+        public DateTime? EndDate { get; set; }
         [JsonProperty("startTime")]
         public string StartTime { get; set; }
         [JsonProperty("endTime")]
@@ -73,6 +78,8 @@ namespace JobRequirement.API.Models
         public long? CandidateId { get; set; }
         [JsonProperty("relatedJobId")]
         public long? RelatedJobId { get; set; }
+        [JsonProperty("jobName")]
+        public string JobName { get; set; }
         [JsonProperty("description")]
         public string Description { get; set; }
         [JsonProperty("isDeleted")]

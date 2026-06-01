@@ -21,6 +21,10 @@ namespace JobRequirement.API.Models
         [JsonPropertyName("interviewDate")]
         public DateTime InterviewDate { get; set; }
 
+        [JsonProperty("endDate")]
+        [JsonPropertyName("endDate")]
+        public DateTime? EndDate { get; set; }
+
         [JsonProperty("startTime")]
         [JsonPropertyName("startTime")]
         public string StartTime { get; set; }
@@ -48,6 +52,10 @@ namespace JobRequirement.API.Models
         [JsonProperty("jobId")]
         [JsonPropertyName("jobId")]
         public long? JobId { get; set; }
+
+        [JsonProperty("interviewerId")]
+        [JsonPropertyName("interviewerId")]
+        public long? InterviewerId { get; set; }
 
         [JsonProperty("location")]
         [JsonPropertyName("location")]
@@ -80,6 +88,8 @@ namespace JobRequirement.API.Models
         public string Title { get; set; }
         [JsonProperty("interviewDate")]
         public DateTime InterviewDate { get; set; }
+        [JsonProperty("endDate")]
+        public DateTime? EndDate { get; set; }
         [JsonProperty("startTime")]
         public string StartTime { get; set; }
         [JsonProperty("endTime")]
@@ -94,8 +104,16 @@ namespace JobRequirement.API.Models
         public long? CandidateId { get; set; }
         [JsonProperty("jobId")]
         public long? JobId { get; set; }
+        [JsonProperty("interviewerId")]
+        public long? InterviewerId { get; set; }
+        [JsonProperty("interviewerName")]
+        public string InterviewerName { get; set; }
+        [JsonProperty("jobName")]
+        public string JobName { get; set; }
         [JsonProperty("location")]
         public string Location { get; set; }
+        [JsonProperty("locationName")]
+        public string LocationName { get; set; }
         [JsonProperty("description")]
         public string Description { get; set; }
         [JsonProperty("isDeleted")]
@@ -141,5 +159,7 @@ namespace JobRequirement.API.Models
         public List<LookupItemDto> Candidates { get; set; }
         [JsonProperty("jobs")]
         public List<LookupItemDto> Jobs { get; set; }
+        [JsonProperty("interviewers")]
+        public List<LookupItemDto> Interviewers { get; set; }
     }
 }

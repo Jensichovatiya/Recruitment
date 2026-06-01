@@ -17,6 +17,9 @@ namespace JobRequirement.API.Models
         [JsonProperty("appointmentDate")]
         [JsonPropertyName("appointmentDate")]
         public DateTime AppointmentDate { get; set; }
+        [JsonProperty("endDate")]
+        [JsonPropertyName("endDate")]
+        public DateTime? EndDate { get; set; }
         [JsonProperty("startTime")]
         [JsonPropertyName("startTime")]
         public string StartTime { get; set; }
@@ -56,6 +59,7 @@ namespace JobRequirement.API.Models
         public long AppointmentId { get; set; }
         public string Title { get; set; }
         public DateTime AppointmentDate { get; set; }
+        public DateTime? EndDate { get; set; }
         public string StartTime { get; set; }
         public string EndTime { get; set; }
         public bool? IsAllDay { get; set; }
@@ -65,6 +69,7 @@ namespace JobRequirement.API.Models
         public long? JobId { get; set; }
         public string Location { get; set; }
         public string LocationName { get; set; }
+        public string JobName { get; set; }
         public string Description { get; set; }
         public bool? IsDeleted { get; set; }
         public string CreatedBy { get; set; }

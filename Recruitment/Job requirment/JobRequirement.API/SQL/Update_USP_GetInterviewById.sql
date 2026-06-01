@@ -67,6 +67,11 @@ BEGIN
             FROM Tracket_Master_Job
             WHERE ISNULL(IsDeleted, 0) = 0
             ORDER BY JobTitle;
+
+            -- Table 6: Employees/Interviewers
+            SELECT CAST(EmployeeId AS NVARCHAR(100)) AS Id, FirstName + ' ' + LastName AS Name 
+            FROM Tracket_Master_Employees 
+            WHERE IsDeleted = 0 AND IsActive = 1;
         END
         ELSE
         BEGIN

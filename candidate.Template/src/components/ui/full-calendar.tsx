@@ -18,10 +18,13 @@ import {
   getMinutes,
   differenceInMinutes,
   startOfDay,
+  endOfDay,
+  differenceInCalendarDays,
 } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -168,7 +171,13 @@ function MonthView({
   onEventClick?: FullCalendarProps['onEventClick']
   onDateClick?: FullCalendarProps['onDateClick']
 }) {
-  const days = getMonthGridDays(currentDate)
+  const days = getMonthGridDays(currentDate) // 42 days (6 weeks * 7 days)
+  
+  // Segment grid into 6 weeks
+  const weeks: Date[][] = []
+  for (let i = 0; i < 42; i += 7) {
+    weeks.push(days.slice(i, i + 7))
+  }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
@@ -181,56 +190,166 @@ function MonthView({
         ))}
       </div>
 
-      {/* Day grid — 6 rows × 7 cols */}
-      <div className="grid flex-1 grid-cols-7 grid-rows-6 overflow-hidden">
-        {days.map((day, i) => {
-          const dayEvents = eventsOnDay(day, events)
-          const overflow = Math.max(0, dayEvents.length - MONTH_EVENTS_LIMIT)
-          const inMonth = isSameMonth(day, currentDate)
+      {/* Week rows */}
+      <div className="flex flex-1 flex-col overflow-hidden">
+        {weeks.map((weekDays, weekIndex) => {
+          const weekStart = startOfDay(weekDays[0])
+          const weekEnd = endOfDay(weekDays[6])
+
+          // Filter events overlapping this week
+          const weekEvents = events.filter((e) => {
+            const s = startOfDay(e.start)
+            const end = e.end ? startOfDay(e.end) : s
+            return s <= weekEnd && end >= weekStart
+          })
+
+          // Calculate column span and positioning within the week
+          const prepared = weekEvents.map((e) => {
+            const s = startOfDay(e.start)
+            const end = e.end ? startOfDay(e.end) : s
+            const startCol = Math.max(0, differenceInCalendarDays(s, weekStart))
+            const endCol = Math.min(6, differenceInCalendarDays(end, weekStart))
+            return {
+              event: e,
+              startCol,
+              span: endCol - startCol + 1,
+              isMultiDay: e.allDay || (e.end && !isSameDay(e.start, e.end))
+            }
+          })
+
+          // Sort events: multi-day first, then longer span, then earlier startCol
+          prepared.sort((a, b) => {
+            if (a.isMultiDay !== b.isMultiDay) return a.isMultiDay ? -1 : 1
+            if (a.span !== b.span) return b.span - a.span
+            return a.startCol - b.startCol
+          })
+
+          // Assign tracks to avoid overlaps
+          const tracks: typeof prepared[] = []
+          for (const item of prepared) {
+            let placed = false
+            for (let t = 0; t < tracks.length; t++) {
+              const conflict = tracks[t].some(
+                (other) =>
+                  item.startCol < other.startCol + other.span &&
+                  item.startCol + item.span > other.startCol
+              )
+              if (!conflict) {
+                tracks[t].push(item)
+                placed = true
+                break
+              }
+            }
+            if (!placed) {
+              tracks.push([item])
+            }
+          }
 
           return (
-            <div
-              key={i}
-              className={cn(
-                'flex min-h-0 flex-col overflow-hidden border-r border-b p-1 transition-colors',
-                !inMonth && 'bg-muted/20',
-                i % 7 === 0 && 'border-l',
-                'cursor-pointer hover:bg-accent/30',
-              )}
-              onClick={() => onDateClick?.(day)}
-            >
-              {/* Day number */}
-              <div
-                className={cn(
-                  'mb-1 inline-flex h-6 w-6 shrink-0 items-center justify-center self-start rounded-full text-xs',
-                  isToday(day) && 'bg-primary text-primary-foreground font-semibold',
-                  !inMonth && !isToday(day) && 'text-muted-foreground',
-                )}
-              >
-                {format(day, 'd')}
+            <div key={weekIndex} className="relative flex flex-1 border-b last:border-b-0 min-h-0 bg-background">
+              {/* Day cells (Background & Headers) */}
+              <div className="absolute inset-0 grid grid-cols-7 pointer-events-none">
+                {weekDays.map((day, dayIndex) => {
+                  const inMonth = isSameMonth(day, currentDate)
+                  return (
+                    <div
+                      key={dayIndex}
+                      className={cn(
+                        'flex flex-col border-r last:border-r-0 p-1 bg-background transition-colors pointer-events-auto cursor-pointer hover:bg-accent/30',
+                        !inMonth && 'bg-muted/10',
+                      )}
+                      onClick={() => onDateClick?.(day)}
+                    >
+                      {/* Day number label */}
+                      <div
+                        className={cn(
+                          'mb-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs self-start pointer-events-none select-none',
+                          isToday(day) && 'bg-primary text-primary-foreground font-semibold',
+                          !inMonth && !isToday(day) && 'text-muted-foreground',
+                        )}
+                      >
+                        {format(day, 'd')}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
 
-              {/* Event chips */}
-              <div className="min-h-0 flex-1 space-y-px overflow-hidden">
-                {dayEvents.slice(0, MONTH_EVENTS_LIMIT).map((ev) => (
-                  <button
-                    key={ev.id}
-                    className="flex w-full items-center gap-1 truncate rounded px-1 py-px text-left text-[11px] font-medium text-white"
-                    style={{ backgroundColor: colorFor(ev) }}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onEventClick?.(ev, e)
-                    }}
-                  >
-                    {!ev.allDay && (
-                      <span className="shrink-0 opacity-80">{format(ev.start, 'h:mm')}</span>
-                    )}
-                    <span className="truncate">{ev.title}</span>
-                  </button>
-                ))}
-                {overflow > 0 && (
-                  <p className="px-1 text-[11px] text-muted-foreground">+{overflow} more</p>
+              {/* Event bars layer (positioned absolute on top of cells, offset below day number) */}
+              <div className="absolute inset-x-0 bottom-1 top-7 pointer-events-none flex flex-col gap-1 px-1 overflow-hidden">
+                {/* Render tracks 0 and 1 as visible horizontal event bars */}
+                {tracks.slice(0, 2).map((trackEvents, trackIndex) =>
+                  trackEvents.map((item) => {
+                    const ev = item.event
+                    return (
+                      <button
+                        key={ev.id}
+                        className="absolute h-[18px] overflow-hidden rounded px-1.5 py-px text-left text-[11px] font-medium text-white pointer-events-auto flex items-center gap-1 shadow-sm transition-transform active:scale-[0.98]"
+                        style={{
+                          left: `calc(${(item.startCol / 7) * 100}% + 2px)`,
+                          width: `calc(${(item.span / 7) * 100}% - 4px)`,
+                          top: `${trackIndex * 20}px`,
+                          backgroundColor: colorFor(ev),
+                          borderLeft: item.isMultiDay && item.event.start.getTime() < weekStart.getTime() ? 'none' : undefined,
+                          borderRight: item.isMultiDay && (item.event.end ? item.event.end.getTime() : item.event.start.getTime()) > weekEnd.getTime() ? 'none' : undefined,
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onEventClick?.(ev, e)
+                        }}
+                      >
+                        {!ev.allDay && item.startCol === 0 && (
+                          <span className="shrink-0 opacity-80">{format(ev.start, 'h:mm')}</span>
+                        )}
+                        <span className="truncate">{ev.title}</span>
+                      </button>
+                    )
+                  })
                 )}
+
+                {/* Render '+X more' indicator for days having more than 2 events */}
+                {weekDays.map((day, dayIndex) => {
+                  const dayEvents = eventsOnDay(day, events)
+                  const overflowCount = dayEvents.length - 2
+                  if (overflowCount <= 0) return null
+
+                  return (
+                    <Popover key={dayIndex}>
+                      <PopoverTrigger asChild>
+                        <button
+                          className="absolute h-[18px] px-1 py-px text-left text-[10px] font-semibold text-muted-foreground hover:text-foreground pointer-events-auto rounded transition-colors hover:bg-muted/50"
+                          style={{
+                            left: `calc(${(dayIndex / 7) * 100}% + 4px)`,
+                            width: `calc(${(1 / 7) * 100}% - 8px)`,
+                            top: '40px', // Row index 2 (third row of events space)
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          +{overflowCount} more
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-56 p-2" align="start">
+                        <div className="mb-2 text-xs font-semibold text-muted-foreground">{format(day, 'MMM d, yyyy')}</div>
+                        <div className="flex flex-col gap-1 max-h-[200px] overflow-y-auto">
+                          {dayEvents.map(ev => (
+                            <button
+                              key={ev.id}
+                              className="px-2 py-1 text-left text-xs font-medium text-white rounded shadow-sm hover:opacity-90 transition-opacity flex items-center gap-1.5"
+                              style={{ backgroundColor: colorFor(ev) }}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onEventClick?.(ev, e)
+                              }}
+                            >
+                              {!ev.allDay && <span className="opacity-80 shrink-0">{format(ev.start, 'h:mm a')}</span>}
+                              <span className="truncate">{ev.title}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  )
+                })}
               </div>
             </div>
           )
@@ -570,7 +689,17 @@ export function FullCalendar({
           currentDate={currentDate}
           events={visibleEvents}
           onEventClick={onEventClick}
-          onDateClick={onDateClick}
+          onDateClick={(d) => {
+            console.log('MonthView onDateClick triggered', d, 'Prop onDateClick is:', onDateClick)
+            if (onDateClick) {
+              console.log('Calling external onDateClick')
+              onDateClick(d)
+            } else {
+              console.log('Switching to day view')
+              setCurrentDate(d)
+              setView('day')
+            }
+          }}
         />
       ) : (
         <TimeGrid

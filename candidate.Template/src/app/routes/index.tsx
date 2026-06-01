@@ -128,6 +128,7 @@ export const router = createBrowserRouter([
       { path: '/careers/jobs/:id', lazy: () => import('@/pages/careers/job-view').then((m) => ({ Component: m.default })) },
       { path: '/careers/jobs/:id/apply', lazy: () => import('@/pages/careers/apply').then((m) => ({ Component: m.default })) },
       { path: '/careers/my-applications', lazy: () => import('@/pages/careers/my-applications').then((m) => ({ Component: m.default })) },
+      { path: '/careers/my-applications/:id', lazy: () => import('@/pages/careers/application-details').then((m) => ({ Component: m.default })) },
 
       // ── Ecosystem (public) ──
       { path: '/home', lazy: () => import('@/pages/ecosystem/index').then((m) => ({ Component: m.default })) },

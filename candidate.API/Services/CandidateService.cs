@@ -1005,6 +1005,79 @@ namespace candidate.API.Services
             }
         }
 
+        public async Task<ApiResponseModel<List<CandidateApplicationDto>>> GetCandidateApplications(int candidateId)
+        {
+            try
+            {
+                var parameters = new Dictionary<string, object> { { "CandidateId", candidateId } };
+                DataSet ds = await _gf.GetDataSetFromParamsAsync("USP_Candidate_GetApplications", parameters);
+                
+                return HandleGetListResponse<CandidateApplicationDto>(ds);
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<List<CandidateApplicationDto>> { Success = false, Message = "Error fetching applications", Errors = new List<string> { ex.Message }, StatusCode = 500 };
+            }
+        }
+
+        public async Task<ApiResponseModel<List<JobPipelineStageDto>>> GetJobPipelineStages(long jobId)
+        {
+            try
+            {
+                var parameters = new Dictionary<string, object> { { "JobId", jobId } };
+                DataSet ds = await _gf.GetDataSetFromParamsAsync("USP_Candidate_GetJobPipelineStages", parameters);
+                
+                return HandleGetListResponse<JobPipelineStageDto>(ds);
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<List<JobPipelineStageDto>> { Success = false, Message = "Error fetching pipeline stages", Errors = new List<string> { ex.Message }, StatusCode = 500 };
+            }
+        }
+
+        public async Task<ApiResponseModel<List<ApplicationTimelineGroupDto>>> GetCandidateApplicationTimeline(long applicationId, int candidateId)
+        {
+            try
+            {
+                var parameters = new Dictionary<string, object> 
+                { 
+                    { "ApplicationId", applicationId },
+                    { "CandidateId", candidateId }
+                };
+                
+                DataSet ds = await _gf.GetDataSetFromParamsAsync("USP_Candidate_GetApplicationTimeline", parameters);
+                
+                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                    return new ApiResponseModel<List<ApplicationTimelineGroupDto>> { Success = true, Message = "No timeline events found", StatusCode = 200, Data = new List<ApplicationTimelineGroupDto>() };
+
+                var rawEvents = DataRowToObject.CreateListFromTable<ApplicationTimelineEventDto>(ds.Tables[0]);
+                
+                // Group events by StageId for the UI
+                var groupedTimeline = rawEvents
+                    .GroupBy(e => new { e.StageId, e.StageName })
+                    .Select(g => new ApplicationTimelineGroupDto
+                    {
+                        StageId = g.Key.StageId,
+                        StageName = g.Key.StageName,
+                        Status = "completed", // Or calculate based on current stage
+                        Events = g.ToList()
+                    })
+                    .ToList();
+
+                return new ApiResponseModel<List<ApplicationTimelineGroupDto>>
+                {
+                    Success = true,
+                    Message = "Timeline fetched successfully",
+                    StatusCode = 200,
+                    Data = groupedTimeline
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<List<ApplicationTimelineGroupDto>> { Success = false, Message = "Error fetching timeline", Errors = new List<string> { ex.Message }, StatusCode = 500 };
+            }
+        }
+
         public async Task<ApiResponseModel<List<Dictionary<string, object>>>> GetCertificatesByCandidateId(int candidateId)
         {
             try

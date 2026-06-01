@@ -49,6 +49,16 @@ const parseEventIdString = (id: string | number): string => {
   return match ? match[1] : str;
 };
 
+const toLocalISOString = (date: Date): string => {
+  const pad = (num: number) => (num < 10 ? '0' : '') + num;
+  return date.getFullYear() +
+    '-' + pad(date.getMonth() + 1) +
+    '-' + pad(date.getDate()) +
+    'T' + pad(date.getHours()) +
+    ':' + pad(date.getMinutes()) +
+    ':' + pad(date.getSeconds());
+};
+
 interface CreateEventFormProps {
   type: string
   onSave: (e: any) => void
@@ -66,7 +76,7 @@ export function CreateEventForm({
   preselectedCandidateId,
   preselectedJobId,
 }: CreateEventFormProps) {
-  const typeInfo = EVENT_TYPES.find((t) => t.key === type) || EVENT_TYPES[0]
+  const typeInfo = EVENT_TYPES.find((t) => t.key === type?.toLowerCase()) || EVENT_TYPES[0]
   const Icon = typeInfo.icon
 
   const [title, setTitle] = useState(initialEvent?.title || '')
@@ -80,12 +90,14 @@ export function CreateEventForm({
   const [job, setJob] = useState(initialEvent?.jobId?.toString() || preselectedJobId?.toString() || '')
 
   const [location, setLocation] = useState('video')
-  const [assignee, setAssignee] = useState('')
+  const [interviewer, setInterviewer] = useState('')
+  const [assignee, setAssignee] = useState(initialEvent?.attendees || initialEvent?.assignee || '')
+  const [meetingLink, setMeetingLink] = useState(initialEvent?.meetingLink || '')
   const [priority, setPriority] = useState('medium')
   const [allDay, setAllDay] = useState(initialEvent?.allDay || false)
   const [multiDay, setMultiDay] = useState(false)
   const [endDate, setEndDate] = useState<Date | undefined>(initialEvent?.end || undefined)
-  const [recurrence, setRecurrence] = useState('none')
+  const [recurrence, setRecurrence] = useState(initialEvent?.repeatPattern || 'None')
   const [dbId, setDbId] = useState<number | string>(0)
 
   // State for lookups
@@ -104,7 +116,7 @@ export function CreateEventForm({
         }
 
         if (initialEvent?.id) {
-          const resolvedId = type === 'interview' ? parseEventIdString(initialEvent.id) : parseNumericId(initialEvent.id);
+          const resolvedId = type?.toLowerCase() === 'interview' ? parseEventIdString(initialEvent.id) : parseNumericId(initialEvent.id);
           console.log(`Fetching details for ${type} event ID ${resolvedId}...`);
           const detailsRes = await calendarService.getEventDetails(type, resolvedId);
           if (detailsRes.success && detailsRes.data) {
@@ -123,6 +135,11 @@ export function CreateEventForm({
             if (eventDateStr) {
               const parsedDate = new Date(eventDateStr);
               setDate(parsedDate);
+              if (data.endDate) {
+                setEndDate(new Date(data.endDate));
+              } else if (data.isMultiDay || data.multiDay) {
+                setEndDate(initialEvent?.end ? new Date(initialEvent.end) : parsedDate);
+              }
             }
 
             if (data.startTime) {
@@ -138,9 +155,11 @@ export function CreateEventForm({
             setCandidate(data.candidateId?.toString() || data.employeeId?.toString() || '');
             setJob(data.jobId?.toString() || data.relatedJobId?.toString() || '');
             setLocation(data.location || 'video');
+            setInterviewer(data.interviewerId?.toString() || '');
             setAssignee(data.attendees || data.assignee || '');
+            setMeetingLink(data.meetingLink || '');
             setPriority(data.priority || 'medium');
-            setRecurrence(data.repeatPattern || 'none');
+            setRecurrence(data.repeatPattern || 'None');
           }
         }
       } catch (error) {
@@ -190,10 +209,12 @@ export function CreateEventForm({
     const jobIdVal = job && Number(job) > 0 ? Number(job) : null;
 
     let eventData: any = {
-      id: type === 'interview' ? rawId : (rawId || null),  // appointment needs string GUID or null
+      id: type?.toLowerCase() === 'interview' ? rawId : (rawId || null),  // appointment needs string GUID or null
       title,
       description,
       allDay: allDay || multiDay,
+      isAllDay: allDay,
+      isMultiDay: multiDay,
       candidateId: candidateIdVal,
       jobId: jobIdVal,
       location,
@@ -201,49 +222,60 @@ export function CreateEventForm({
       assignee
     }
 
-    if (type === 'interview') {
+    if (type?.toLowerCase() === 'interview') {
       eventData = {
         ...eventData,
         interviewId: parsedId,
-        interviewDate: start.toISOString(),
+        interviewDate: toLocalISOString(start),
+        endDate: toLocalISOString(end),
         startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue)
+        endTime: fmtTime(endTimeValue),
+        interviewerId: interviewer ? Number(interviewer) : null,
+        repeatPattern: recurrence
       }
-    } else if (type === 'deadline') {
+    } else if (type?.toLowerCase() === 'deadline') {
       eventData = {
         ...eventData,
         deadlineId: parsedId,
-        deadlineDate: start.toISOString(),
+        deadlineDate: toLocalISOString(start),
+        endDate: toLocalISOString(end),
         startTime: fmtTime(startTimeValue),
-        endTime: fmtTime(endTimeValue)
+        endTime: fmtTime(endTimeValue),
+        repeatPattern: recurrence
       }
-    } else if (type === 'meeting') {
+    } else if (type?.toLowerCase() === 'meeting') {
       eventData = {
         ...eventData,
         meetingId: parsedId,
-        meetingDate: start.toISOString(),
+        meetingDate: toLocalISOString(start),
+        endDate: toLocalISOString(end),
         startTime: fmtTime(startTimeValue),
         endTime: fmtTime(endTimeValue),
         attendees: assignee,
-        meetingLink: ''
+        meetingLink: meetingLink,
+        repeatPattern: recurrence
       }
-    } else if (type === 'onboarding') {
+    } else if (type?.toLowerCase() === 'onboarding') {
       eventData = {
         ...eventData,
         onboardingId: parsedId,
-        onboardingDate: start.toISOString(),
+        onboardingDate: toLocalISOString(start),
+        endDate: toLocalISOString(end),
         startTime: fmtTime(startTimeValue),
         endTime: fmtTime(endTimeValue),
-        departmentName: ''
+        departmentName: '',
+        repeatPattern: recurrence
       }
-    } else if (type === 'todo') {
+    } else if (type?.toLowerCase() === 'todo') {
       eventData = {
         ...eventData,
         todoId: parsedId,
-        todoDate: start.toISOString(),
+        todoDate: toLocalISOString(start),
+        endDate: toLocalISOString(end),
         startTime: fmtTime(startTimeValue),
         endTime: fmtTime(endTimeValue),
-        relatedJobId: job ? Number(job) : null
+        relatedJobId: job ? Number(job) : null,
+        repeatPattern: recurrence
       }
     } else {
       // appointment — id must be string (GUID) not a number
@@ -251,14 +283,15 @@ export function CreateEventForm({
         ...eventData,
         id: rawId || null,           // GUID string or null for new
         appointmentId: parsedId,
-        appointmentDate: start.toISOString(),
-        startDateTime: start.toISOString(),
-        endDateTime: end.toISOString(),
+        appointmentDate: toLocalISOString(start),
+        endDate: toLocalISOString(end),
+        startDateTime: toLocalISOString(start),
+        endDateTime: toLocalISOString(end),
         startTime: fmtTime(startTimeValue),
         endTime: fmtTime(endTimeValue),
+        repeatPattern: recurrence,
         category: type
       }
-    }
 
     onSave(eventData)
   }
@@ -281,26 +314,55 @@ export function CreateEventForm({
         <div className="px-5 py-4 space-y-4">
           {/* Title */}
           <div className="space-y-1.5">
-            <Label className="text-xs">Title *</Label>
-            <Input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={`e.g., ${type === 'interview' ? 'Technical Interview - John' : type === 'meeting' ? 'Weekly Standup' : type === 'todo' ? 'Review applications' : type === 'deadline' ? 'Offer deadline' : type === 'onboarding' ? 'New hire orientation' : 'Consultation call'}`}
-            />
+            <Label className="text-xs">Title / Pipeline Stage *</Label>
+            {type?.toLowerCase() === 'interview' ? (
+              <Select value={title} onValueChange={setTitle}>
+                <SelectTrigger><SelectValue placeholder="Select stage/round" /></SelectTrigger>
+                <SelectContent>
+                  {title && !['Screening', 'Phone Interview', 'Technical Round 1', 'Technical Round 2', 'HR Round', 'Final Interview', 'Offer Discussion'].includes(title) && (
+                    <SelectItem value={title}>{title}</SelectItem>
+                  )}
+                  <SelectItem value="Screening">Screening</SelectItem>
+                  <SelectItem value="Phone Interview">Phone Interview</SelectItem>
+                  <SelectItem value="Technical Round 1">Technical Round 1</SelectItem>
+                  <SelectItem value="Technical Round 2">Technical Round 2</SelectItem>
+                  <SelectItem value="HR Round">HR Round</SelectItem>
+                  <SelectItem value="Final Interview">Final Interview</SelectItem>
+                  <SelectItem value="Offer Discussion">Offer Discussion</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={`e.g., ${type?.toLowerCase() === 'meeting' ? 'Weekly Standup' : type?.toLowerCase() === 'todo' ? 'Review applications' : type?.toLowerCase() === 'deadline' ? 'Offer deadline' : type?.toLowerCase() === 'onboarding' ? 'New hire orientation' : 'Consultation call'}`}
+              />
+            )}
           </div>
 
           {/* Date */}
-          <div className={cn('grid gap-3', multiDay ? 'grid-cols-2' : 'grid-cols-1')}>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{multiDay ? 'Start Date *' : 'Date *'}</Label>
-              <DatePicker value={date} onValueChange={setDate} placeholder="Pick date" minDate={new Date()} />
+          <div className="flex gap-3 flex-row">
+            <div className="flex-1 space-y-1.5">
+              <Label className="text-xs">Start Date *</Label>
+              <DatePicker value={date} onValueChange={(d) => {
+                setDate(d);
+                if (d && (!endDate || endDate < d)) {
+                  setEndDate(d);
+                }
+              }} placeholder="Pick date" />
             </div>
-            {multiDay && (
-              <div className="space-y-1.5">
-                <Label className="text-xs">End Date *</Label>
-                <DatePicker value={endDate} onValueChange={setEndDate} placeholder="End date" minDate={date || new Date()} />
-              </div>
-            )}
+            <div className="flex-1 space-y-1.5">
+              <Label className="text-xs">End Date *</Label>
+              <DatePicker value={endDate || date} minDate={date} onValueChange={(d) => {
+                setEndDate(d);
+                if (d && date && d.toDateString() !== date.toDateString()) {
+                  setMultiDay(true);
+                  setAllDay(true);
+                } else {
+                  setMultiDay(false);
+                }
+              }} placeholder="End date" />
+            </div>
           </div>
 
           {/* Start + End time */}
@@ -314,7 +376,19 @@ export function CreateEventForm({
           {/* Toggles */}
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2"><Switch checked={allDay} onCheckedChange={setAllDay} /><Label className="text-xs">All day</Label></div>
-            <div className="flex items-center gap-2"><Switch checked={multiDay} onCheckedChange={(c) => { setMultiDay(c); if (c) setAllDay(true) }} /><Label className="text-xs">Multi-day</Label></div>
+            <div className="flex items-center gap-2"><Switch checked={multiDay} onCheckedChange={(c) => {
+              setMultiDay(c);
+              if (c) {
+                setAllDay(true);
+                if (date && (!endDate || endDate.toDateString() === date.toDateString())) {
+                  const nextDay = new Date(date);
+                  nextDay.setDate(nextDay.getDate() + 1);
+                  setEndDate(nextDay);
+                }
+              } else {
+                setEndDate(date);
+              }
+            }} /><Label className="text-xs">Multi-day</Label></div>
           </div>
 
           {/* Recurrence */}
@@ -342,7 +416,7 @@ export function CreateEventForm({
           </div>
 
           {/* Dynamic Dropdowns based on Lookups */}
-          {(type === 'interview' || type === 'appointment') && (
+          {(type?.toLowerCase() === 'interview' || type?.toLowerCase() === 'appointment') && (
             <>
               <Separator />
               <div className="grid grid-cols-2 gap-3">
@@ -386,10 +460,23 @@ export function CreateEventForm({
                   </SelectContent>
                 </Select>
               </div>
+              {type?.toLowerCase() === 'interview' && (
+                <div className="space-y-1.5"><Label className="text-xs">Interviewer</Label>
+                  <Select value={interviewer} onValueChange={setInterviewer}>
+                    <SelectTrigger><SelectValue placeholder="Select interviewer" /></SelectTrigger>
+                    <SelectContent>
+                      {lookups?.interviewers?.map((emp: any) => (
+                        <SelectItem key={emp.id} value={emp.id.toString()}>{emp.name}</SelectItem>
+                      ))}
+                      {(!lookups?.interviewers || lookups.interviewers.length === 0) && <SelectItem value="none" disabled>No interviewers found</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </>
           )}
 
-          {type === 'todo' && (
+          {type?.toLowerCase() === 'todo' && (
             <>
               <Separator />
               <div className="space-y-1.5"><Label className="text-xs">Priority</Label>
@@ -408,7 +495,7 @@ export function CreateEventForm({
             </>
           )}
 
-          {type === 'onboarding' && (
+          {type?.toLowerCase() === 'onboarding' && (
             <>
               <Separator />
               <div className="space-y-1.5"><Label className="text-xs">New Hire</Label>
@@ -424,11 +511,11 @@ export function CreateEventForm({
             </>
           )}
 
-          {type === 'meeting' && (
+          {type?.toLowerCase() === 'meeting' && (
             <>
               <Separator />
               <div className="space-y-1.5"><Label className="text-xs">Attendees</Label><Input value={assignee} onChange={(e) => setAssignee(e.target.value)} placeholder="e.g., Sneha, Amit, Kavita" /></div>
-              <div className="space-y-1.5"><Label className="text-xs">Meeting Link</Label><Input placeholder="https://meet.google.com/..." /></div>
+              <div className="space-y-1.5"><Label className="text-xs">Meeting Link</Label><Input value={meetingLink} onChange={(e) => setMeetingLink(e.target.value)} placeholder="https://meet.google.com/..." /></div>
             </>
           )}
 

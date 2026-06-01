@@ -119,15 +119,11 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
       try {
         const eventType = (event as any).type
         const eventId = eventType === 'interview' ? parseEventIdString(event.id) : parseNumericId(event.id)
-        
-        console.log(`Loading detailed context for ${eventType} event ${eventId}...`)
         const resEvent = await calendarService.getEventDetails(eventType, eventId)
         if (resEvent.success && resEvent.data) {
           setDetailedEvent(resEvent.data)
-          
           const candidateId = resEvent.data.candidateId || resEvent.data.employeeId
           if (candidateId) {
-            console.log(`Loading candidate context for ID ${candidateId}...`)
             const resCandidate = await candidateService.getById(candidateId)
             if (resCandidate.success) {
               setCandidateData(resCandidate.data)
@@ -136,38 +132,48 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
           }
         }
       } catch (error) {
-        console.error("Failed to load recruitment event details:", error)
+        console.error("Failed to load event details:", error)
       } finally {
         setLoading(false)
       }
     }
-    
-    if (event?.id) {
-      loadDetails()
-    }
+    if (event?.id) loadDetails()
   }, [event])
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-full space-y-3 p-10">
         <Loader2 className="h-6 w-6 animate-spin text-primary opacity-40" />
-        <p className="text-xs text-muted-foreground animate-pulse">Fetching recruitment context...</p>
+        <p className="text-xs text-muted-foreground animate-pulse">Fetching event context...</p>
       </div>
     )
   }
 
+  const eventType = (event as any).type
+  const isInterview = eventType === 'interview'
+  const isMeeting = eventType === 'meeting'
+  const isTodo = eventType === 'todo'
+  const isOnboarding = eventType === 'onboarding'
+  const isDeadline = eventType === 'deadline'
+
   return (
     <div className="flex flex-col h-full bg-background text-foreground">
       {/* Event Header */}
-      <div className="shrink-0 bg-gradient-to-br from-primary/5 to-primary/10 px-5 py-4 border-b">
+      <div className="shrink-0 px-5 py-4 border-b" style={{ background: `linear-gradient(135deg, ${typeInfo.color}12, ${typeInfo.color}06)` }}>
         <div className="flex items-start justify-between">
           <div>
             <Badge className="text-[10px] px-2 mb-1.5" style={{ backgroundColor: typeInfo.color, color: '#fff' }}>{typeInfo.label}</Badge>
-            <h3 className="text-base font-bold tracking-tight">{event.title}</h3>
+            <h3 className="text-base font-bold tracking-tight leading-tight">{event.title}</h3>
             <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
               <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{format(event.start, 'EEE, MMM d')}</span>
               <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{format(event.start, 'h:mm a')} - {format(end, 'h:mm a')}</span>
             </div>
+            {detailedEvent?.jobName && (
+              <div className="flex items-center gap-1.5 mt-2">
+                <Briefcase className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground font-medium">{detailedEvent.jobName}</span>
+              </div>
+            )}
           </div>
           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-muted" onClick={() => onEdit(event)}>
             <Pencil className="h-4 w-4" />
@@ -190,7 +196,7 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
         </div>
 
         <ScrollArea className="flex-1">
-          {/* Details Tab */}
+          {/* ── EVENT INFO TAB ─────────────────────────────── */}
           <TabsContent value="details" className="mt-0 p-5 space-y-4">
             {event.description && (
               <div>
@@ -198,45 +204,78 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
                 <p className="text-xs leading-relaxed text-muted-foreground" dangerouslySetInnerHTML={{ __html: event.description }} />
               </div>
             )}
-            
-            {detailedEvent?.location && (
-              <DetailField 
-                icon={MapPin} 
-                label="Location" 
-                value={
-                  detailedEvent.locations?.find((l: any) => l.id?.toLowerCase() === detailedEvent.location?.toLowerCase())?.name || 
-                  detailedEvent.locationName ||
-                  detailedEvent.location
-                } 
-              />
+
+            {detailedEvent?.jobName && (
+              <DetailField icon={Briefcase} label="Job Position" value={detailedEvent.jobName} />
             )}
 
-            {detailedEvent?.meetingLink && (
+            {isInterview && detailedEvent?.interviewerName?.trim() && (
+              <DetailField icon={Users} label="Interviewer" value={detailedEvent.interviewerName.trim()} />
+            )}
+            {isInterview && (detailedEvent?.locationName || detailedEvent?.location) && (
+              <DetailField icon={MapPin} label="Location" value={detailedEvent.locationName || detailedEvent.location} />
+            )}
+            {!isInterview && (detailedEvent?.locationName || detailedEvent?.location) && (
+              <DetailField icon={MapPin} label="Location" value={detailedEvent.locationName || detailedEvent.location} />
+            )}
+
+            {isMeeting && detailedEvent?.meetingLink && (
               <DetailField icon={Video} label="Meeting Link" value={detailedEvent.meetingLink} isLink />
             )}
-
-            {detailedEvent?.attendees && (
-              <DetailField icon={Users} label="Attendees / Interviewers" value={detailedEvent.attendees} />
+            {isMeeting && detailedEvent?.attendees && (
+              <DetailField icon={Users} label="Attendees" value={detailedEvent.attendees} />
             )}
 
-            {detailedEvent?.priority && (
-              <DetailField icon={AlertCircle} label="Priority" value={detailedEvent.priority.toUpperCase()} />
+            {isTodo && detailedEvent?.priority && (
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">Priority:</span>
+                <Badge variant="outline" className={cn('text-[10px] px-2', {
+                  'border-red-400 text-red-600': detailedEvent.priority?.toLowerCase() === 'high',
+                  'border-amber-400 text-amber-600': detailedEvent.priority?.toLowerCase() === 'medium',
+                  'border-green-400 text-green-600': detailedEvent.priority?.toLowerCase() === 'low',
+                })}>
+                  {detailedEvent.priority.charAt(0).toUpperCase() + detailedEvent.priority.slice(1)}
+                </Badge>
+              </div>
+            )}
+            {isOnboarding && detailedEvent?.departmentName && (
+              <DetailField icon={GraduationCap} label="Department" value={detailedEvent.departmentName} />
+            )}
+            {isDeadline && detailedEvent?.relatedTo && (
+              <DetailField icon={AlertCircle} label="Related To" value={detailedEvent.relatedTo} />
             )}
 
-            <Separator className="my-3" />
+            <Separator className="my-1" />
+
+            {candidateData && (
+              <div className="flex items-center gap-2.5 p-2.5 rounded-lg bg-muted/30 border cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => setActiveTab('candidate')}>
+                <Avatar className="h-8 w-8 border">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                    {candidateData.headInitials || candidateData.initials || '??'}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold truncate">{candidateData.firstName} {candidateData.lastName}</p>
+                  <p className="text-[10px] text-muted-foreground truncate">{candidateData.currentStage || 'Applied'} · {candidateData.totalExperience || '0'} yrs exp</p>
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              </div>
+            )}
+
             <div className="flex gap-2">
-              {detailedEvent?.meetingLink && (
+              {isMeeting && detailedEvent?.meetingLink && (
                 <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => window.open(detailedEvent.meetingLink, '_blank')}>
                   <Video className="mr-1.5 h-3.5 w-3.5" />Join Call
                 </Button>
               )}
               <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => toast.success('Notification sent successfully')}>
-                <Phone className="mr-1.5 h-3.5 w-3.5" />Notify Details
+                <Phone className="mr-1.5 h-3.5 w-3.5" />Notify
               </Button>
             </div>
           </TabsContent>
 
-          {/* Candidate Tab */}
+          {/* ── CANDIDATE PROFILE TAB ──────────────────────── */}
           {candidateData && (
             <TabsContent value="candidate" className="mt-0 p-5 space-y-5">
               <div className="flex items-center gap-3">
@@ -248,7 +287,7 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <h4 className="text-sm font-bold truncate">{candidateData.firstName} {candidateData.lastName}</h4>
-                    <Badge className="text-[9px] px-1.5 py-0.2" style={{ backgroundColor: STAGE_COLORS[candidateData.currentStage?.toLowerCase() || 'applied'], color: '#fff' }}>
+                    <Badge className="text-[9px] px-1.5 py-0.5" style={{ backgroundColor: STAGE_COLORS[candidateData.currentStage?.toLowerCase() || 'applied'] || '#6b7280', color: '#fff' }}>
                       {candidateData.currentStage || 'Applied'}
                     </Badge>
                   </div>
@@ -272,8 +311,8 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
                 <div className="grid grid-cols-1 gap-3">
                   <DetailField icon={Mail} label="Email" value={candidateData.email} isLink />
                   <DetailField icon={Phone} label="Phone" value={candidateData.phone} />
-                  {candidateData.appliedFor && (
-                    <DetailField icon={Briefcase} label="Applied For" value={candidateData.appliedFor} />
+                  {detailedEvent?.jobName && (
+                    <DetailField icon={Briefcase} label="Applied For" value={detailedEvent.jobName} />
                   )}
                   {candidateData.expectedSalary && (
                     <DetailField icon={Star} label="Expected Salary" value={`₹ ${candidateData.expectedSalary.toLocaleString()}`} />
@@ -283,33 +322,100 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
                   )}
                 </div>
               </div>
-            </TabsContent>
-          )}
 
-          {/* History Tab */}
-          {candidateData && (
-            <TabsContent value="history" className="mt-0 p-5 space-y-4">
-              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-2">Stage Evaluation & Comments</p>
-              <div className="space-y-3">
-                {candidateData.evaluationHistory?.slice(0, 4).map((hist: any, i: number) => (
-                  <div key={i} className="relative pl-5 border-l-2 border-muted last:border-l-0 pb-3">
-                    <div className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-primary" />
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold capitalize">{hist.stageName}</span>
-                      <span className="text-[9px] text-muted-foreground">{hist.timestamp ? format(new Date(hist.timestamp), 'MMM d, yyyy') : 'Just now'}</span>
-                    </div>
-                    {hist.feedback && (
-                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{hist.feedback}</p>
-                    )}
-                    {hist.notes?.map((n: any) => (
-                      <div key={n.noteId} className="rounded-md bg-muted/40 p-2 mt-1.5 text-[11px] leading-relaxed">
-                        <p>{n.noteText}</p>
-                        <p className="text-[9px] text-muted-foreground mt-0.5">{n.createdBy} · {format(new Date(n.createdDate), 'MMM d h:mm a')}</p>
+              {candidateData.experience?.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Work Experience</p>
+                  <div className="space-y-2.5">
+                    {candidateData.experience.slice(0, 3).map((exp: any, i: number) => (
+                      <div key={i} className="flex gap-2.5 p-2.5 rounded-lg bg-muted/20 border">
+                        <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded bg-primary/10">
+                          <Briefcase className="h-3.5 w-3.5 text-primary" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold truncate">{exp.jobTitle}</p>
+                          <p className="text-[10px] text-muted-foreground truncate">{exp.company}</p>
+                          <p className="text-[10px] text-muted-foreground">
+                            {exp.fromDate ? format(new Date(exp.fromDate), 'MMM yyyy') : ''} –{' '}
+                            {exp.isCurrent ? 'Present' : (exp.toDate ? format(new Date(exp.toDate), 'MMM yyyy') : '')}
+                          </p>
+                        </div>
                       </div>
                     ))}
                   </div>
-                ))}
+                </div>
+              )}
+
+              {candidateData.highestQualification && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Education</p>
+                  <div className="flex gap-2.5 p-2.5 rounded-lg bg-muted/20 border">
+                    <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded bg-primary/10">
+                      <GraduationCap className="h-3.5 w-3.5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold">{candidateData.highestQualification}</p>
+                      {candidateData.locationName && <p className="text-[10px] text-muted-foreground">{candidateData.locationName}</p>}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {candidateData.skills?.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Skills</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {candidateData.skills.slice(0, 8).map((skill: string, i: number) => (
+                      <Badge key={i} variant="secondary" className="text-[10px] px-2 py-0.5">{skill}</Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex gap-2 pt-1">
+                {candidateData.email && (
+                  <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => window.open(`mailto:${candidateData.email}`)}>
+                    <Mail className="mr-1.5 h-3.5 w-3.5" />Email
+                  </Button>
+                )}
+                <Button variant="outline" size="sm" className="flex-1 text-xs" onClick={() => window.open(`/recruitment/candidates/${candidateData.candidateId || candidateData.id}`, '_blank')}>
+                  <ExternalLink className="mr-1.5 h-3.5 w-3.5" />Full Profile
+                </Button>
               </div>
+            </TabsContent>
+          )}
+
+          {/* ── PIPELINE HISTORY TAB ───────────────────────── */}
+          {candidateData && (
+            <TabsContent value="history" className="mt-0 p-5 space-y-4">
+              <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider mb-2">Stage Evaluation & Comments</p>
+              {candidateData.evaluationHistory?.length > 0 ? (
+                <div className="space-y-3">
+                  {candidateData.evaluationHistory.slice(0, 5).map((hist: any, i: number) => (
+                    <div key={i} className="relative pl-5 border-l-2 border-muted last:border-l-0 pb-3">
+                      <div className="absolute -left-[5px] top-1.5 h-2 w-2 rounded-full bg-primary" />
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold capitalize">{hist.stageName}</span>
+                        <span className="text-[9px] text-muted-foreground">{hist.timestamp ? format(new Date(hist.timestamp), 'MMM d, yyyy') : 'Just now'}</span>
+                      </div>
+                      {hist.feedback && (
+                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{hist.feedback}</p>
+                      )}
+                      {hist.notes?.map((n: any) => (
+                        <div key={n.noteId} className="rounded-md bg-muted/40 p-2 mt-1.5 text-[11px] leading-relaxed">
+                          <p>{n.noteText}</p>
+                          <p className="text-[9px] text-muted-foreground mt-0.5">{n.createdBy} · {format(new Date(n.createdDate), 'MMM d h:mm a')}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <CheckCircle2 className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                  <p className="text-xs text-muted-foreground">No pipeline history yet</p>
+                </div>
+              )}
             </TabsContent>
           )}
         </ScrollArea>
@@ -318,6 +424,7 @@ function EventDetail({ event, onEdit }: { event: FullCalendarEvent; onEdit: (e: 
 
   )
 }
+
 
 
 
