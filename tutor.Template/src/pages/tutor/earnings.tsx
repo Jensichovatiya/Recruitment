@@ -43,7 +43,7 @@ export default function TutorEarningsPage() {
   useEffect(() => {
     const fetchEarnings = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Earnings/GetAll/1') // Using TutorID = 1
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Earnings/GetAll/1`) // Using TutorID = 1
         const data = await response.json()
         if (data.success) {
           setSummary(data.data.summary)
@@ -60,7 +60,7 @@ export default function TutorEarningsPage() {
   useEffect(() => {
     const fetchMethods = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Payout/GetMethods/1')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Payout/GetMethods/1`)
         const data = await response.json()
         if (data.success) {
           setPayoutMethods(data.data)

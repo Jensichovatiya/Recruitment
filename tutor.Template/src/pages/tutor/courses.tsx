@@ -32,7 +32,7 @@ export default function TutorCoursesPage() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Course/GetAll')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/GetAll`)
         const data = await response.json()
         if (data.success) {
           const mapped = data.data.map((c: any) => ({
@@ -59,14 +59,14 @@ export default function TutorCoursesPage() {
 
   const duplicateCourse = async (id: string) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/Course/Duplicate/${id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/Duplicate/${id}`, {
         method: 'POST'
       })
       const data = await response.json()
       if (data.success) {
         toast.success('Course duplicated successfully')
         // Refresh list
-        const res = await fetch('http://localhost:5238/api/Course/GetAll')
+        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/GetAll`)
         const d = await res.json()
         if (d.success) {
           const mapped = d.data.map((c: any) => ({
@@ -90,6 +90,26 @@ export default function TutorCoursesPage() {
     } catch (error) {
       console.error('Error duplicating course:', error)
       toast.error('Error duplicating course')
+    }
+  }
+
+  const deleteCourse = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this course?')) return;
+    
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/Delete/${id}`, {
+        method: 'DELETE'
+      })
+      const data = await response.json()
+      if (data.success) {
+        toast.success('Course deleted successfully')
+        setCourses(courses.filter(c => c.id !== id))
+      } else {
+        toast.error(data.message || 'Failed to delete course')
+      }
+    } catch (error) {
+      console.error('Error deleting course:', error)
+      toast.error('Error deleting course')
     }
   }
 
@@ -174,7 +194,9 @@ export default function TutorCoursesPage() {
                     <DropdownMenuItem className="text-xs" onClick={() => duplicateCourse(c.id)}>
                       <Copy className="h-3.5 w-3.5 mr-2" />Duplicate
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="text-xs text-destructive"><Trash2 className="h-3.5 w-3.5 mr-2" />Delete</DropdownMenuItem>
+                    <DropdownMenuItem className="text-xs text-destructive" onClick={() => deleteCourse(c.id)}>
+                      <Trash2 className="h-3.5 w-3.5 mr-2" />Delete
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

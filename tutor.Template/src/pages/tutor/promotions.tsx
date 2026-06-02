@@ -68,7 +68,7 @@ export default function TutorPromotionsPage() {
   useEffect(() => {
     const fetchPromos = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Promotion/GetAll')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Promotion/GetAll`)
         const data = await response.json()
         if (data.success && data.data) {
           const mapped = data.data.map((p: any) => {
@@ -104,7 +104,7 @@ export default function TutorPromotionsPage() {
 
     const fetchCourses = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Course/GetActiveCourses')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/GetActiveCourses`)
         const data = await response.json()
         if (data.success) {
           const mapped = data.data.map((c: any) => ({
@@ -149,7 +149,7 @@ export default function TutorPromotionsPage() {
   const handleEdit = async (id: string) => {
     const promoId = parseInt(id.replace('pr', ''))
     try {
-      const response = await fetch(`http://localhost:5238/api/Promotion/GetById/${promoId}`)
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Promotion/GetById/${promoId}`)
       const data = await response.json()
       if (data.success) {
         const p = data.data
@@ -188,7 +188,7 @@ export default function TutorPromotionsPage() {
   const handleDelete = async (id: string) => {
     const promoId = parseInt(id.replace('pr', ''))
     try {
-      const response = await fetch(`http://localhost:5238/api/Promotion/Delete/${promoId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Promotion/Delete/${promoId}`, {
         method: 'DELETE'
       })
       const data = await response.json()
@@ -227,7 +227,7 @@ export default function TutorPromotionsPage() {
     }
 
     try {
-      const response = await fetch('http://localhost:5238/api/Promotion/AddEdit', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Promotion/AddEdit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request)
@@ -462,7 +462,7 @@ function PromotionSheet({ open, initial, courseOptions, onClose, onSave }: {
     }
 
     try {
-      const response = await fetch('http://localhost:5238/api/Promotion/AddEdit', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Promotion/AddEdit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request)

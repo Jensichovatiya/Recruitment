@@ -18,7 +18,7 @@ export default function TutorAnalyticsPage() {
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Analytics/GetAll/1')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Analytics/GetAll/1`)
         const data = await response.json()
         if (data.success) {
           setSummary(data.data.summary)

@@ -43,3 +43,26 @@ yarn-debug.log*
 yarn-error.log*
 logs/
 *.log
+
+# Media and uploads
+**/wwwroot/uploads/
+*.mp4
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.avif
+*.avifs
+*.webp
+
+# SQL scripts recursively
+**/*.sql
+*.sql
+
+# Python scripts & test data
+*.py
+*.json
+!**/package.json
+!**/package-lock.json
+!**/tsconfig.json
+!**/plugin.json

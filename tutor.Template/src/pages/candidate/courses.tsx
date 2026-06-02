@@ -52,28 +52,45 @@ export default function CandidateCoursesPage() {
   const [tab, setTab] = useState('all')
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/Course/GetAll`)
+    fetch(`${API_BASE_URL}/api/Course/GetActiveCourses`)
       .then((res) => res.json())
       .then((res) => {
         if (res.success && res.data) {
-          // Map DB Course structure to UI structure if needed
-          const mapped = res.data.map((c: any) => ({
-            id: String(c.courseID || c.id),
-            title: c.title,
-            tutor: c.tutorName || c.tutor || 'System Tutor',
-            category: c.category || 'General',
-            level: c.level || 'Beginner',
-            rating: c.rating || 4.7,
-            students: c.students || 240,
-            lessons: c.lessons || 12,
-            hours: c.hours || 15,
-            price: c.price ?? 0,
-            thumbColor: c.color || '#3b82f6',
-            tags: c.tags ? c.tags.split(',') : ['Programming'],
-            enrolled: c.enrolled ?? false,
-            progress: c.progress ?? 0,
-            certificateAvailable: c.certificateAvailable ?? true
-          }))
+          // Map DB Course structure to UI structure using REAL data only
+          const mapped = res.data.map((c: any) => {
+            // Calculate real rating
+            let rating = 0;
+            if (c.reviews && Array.isArray(c.reviews) && c.reviews.length > 0) {
+              const sum = c.reviews.reduce((acc: number, r: any) => acc + (r.rating || 0), 0);
+              rating = Number((sum / c.reviews.length).toFixed(1));
+            }
+            
+            // Real price logic
+            let finalPrice = 0;
+            if (c.isPaid) {
+              const basePrice = c.price || 0;
+              const discount = c.discount || 0;
+              finalPrice = basePrice - Math.round(basePrice * discount / 100);
+            }
+
+            return {
+              id: String(c.courseID || c.id),
+              title: c.title,
+              tutor: c.createdBy || c.tutorName || c.tutor || 'System Tutor',
+              category: c.category || 'General',
+              level: c.level || 'Beginner',
+              rating: rating,
+              students: 0, // No real student enrollment data yet, so real count is 0
+              lessons: c.curriculumData ? JSON.parse(c.curriculumData).reduce((acc: number, sec: any) => acc + (sec.lessons?.length || 0), 0) : 0,
+              hours: c.curriculumData ? JSON.parse(c.curriculumData).length : 0, // Rough estimate based on sections if no hours
+              price: finalPrice,
+              thumbColor: c.color || '#3b82f6',
+              tags: c.tags ? c.tags.split(',') : [],
+              enrolled: false, // Since this is a public listing
+              progress: 0,
+              certificateAvailable: true // Assumed true if published, or could check c.settings
+            }
+          })
           setCourses(mapped)
         }
       })

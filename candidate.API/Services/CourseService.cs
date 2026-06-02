@@ -45,11 +45,11 @@ namespace candidate.API.Services
             }
         }
 
-        public async Task<ApiResponseModel<CandidateCourseDto>> GetCourseById(string id)
+        public async Task<ApiResponseModel<CandidateCourseDto>> GetCourseById(string id, int? candidateId)
         {
             try
             {
-                string query = $"EXEC USP_Course_GetById @Id=N'{id.Replace("'", "''")}'";
+                string query = $"EXEC USP_Course_GetById_Candidate @CourseId=N'{id.Replace("'", "''")}'" + (candidateId.HasValue ? $", @CandidateId={candidateId.Value}" : "");
                 DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
 
                 if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
@@ -261,6 +261,39 @@ namespace candidate.API.Services
             catch (Exception ex)
             {
                 return new ApiResponseModel<object> { Success = false, Message = "Error processing checkout", Errors = new List<string> { ex.Message }, StatusCode = 500 };
+            }
+        }
+
+        public async Task<ApiResponseModel<bool>> EnrollFreeCourse(int candidateId, int courseId)
+        {
+            try
+            {
+                var parameters = new Dictionary<string, object>
+                {
+                    { "CandidateId", candidateId },
+                    { "CourseId", courseId }
+                };
+
+                DataSet ds = await _gf.GetDataSetFromStoredProcedureAsync("USP_Course_EnrollFree", parameters);
+
+                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
+                    return new ApiResponseModel<bool> { Success = false, Message = "No response from database", StatusCode = 500 };
+
+                var row = ds.Tables[0].Rows[0];
+                int statusCode = Convert.ToInt32(row["ResultStatus"]);
+                string message = row["ResultMessage"]?.ToString() ?? "";
+
+                return new ApiResponseModel<bool>
+                {
+                    Success = statusCode == 200,
+                    Message = message,
+                    StatusCode = statusCode,
+                    Data = statusCode == 200
+                };
+            }
+            catch (Exception ex)
+            {
+                return new ApiResponseModel<bool> { Success = false, Message = "Error enrolling in free course", Errors = new List<string> { ex.Message }, StatusCode = 500 };
             }
         }
     }

@@ -17,6 +17,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { CandidatePortalLayout } from '@/components/layout/candidate-portal-layout'
 import type { Course } from '@/pages/candidate/courses'
 import { toast } from 'sonner'
+import { API_BASE_URL } from '@/lib/config'
 
 interface DetailedCourse extends Course {
   curriculumData?: string;
@@ -29,6 +30,7 @@ interface DetailedCourse extends Course {
   enrolled?: boolean;
   progress?: number;
   certificateAvailable?: boolean;
+  originalPrice?: number;
 }
 
 
@@ -66,16 +68,69 @@ export default function CourseDetailPage() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}`)
-      .then(res => res.json())
-      .then(resData => {
-        if (resData.success && resData.data) {
-          setCourse(resData.data)
-          setEnrolled(resData.data.enrolled || false)
-        } else if (resData.success && !resData.data) {
-          toast.error("Course not found")
-        }
-      })
+      fetch(`${API_BASE_URL}/api/Course/GetById/${id}`)
+        .then(res => res.json())
+        .then(resData => {
+          if (resData.success && resData.data) {
+            const c = resData.data;
+            
+            // Calculate real rating
+            let rating = 0;
+            if (c.reviews && Array.isArray(c.reviews) && c.reviews.length > 0) {
+              const sum = c.reviews.reduce((acc: number, r: any) => acc + (r.rating || 0), 0);
+              rating = Number((sum / c.reviews.length).toFixed(1));
+            }
+            
+            // Real price logic
+            let finalPrice = 0;
+            if (c.isPaid) {
+              const basePrice = c.price || 0;
+              const discount = c.discount || 0;
+              finalPrice = basePrice - Math.round(basePrice * discount / 100);
+            }
+  
+            let lessonsCount = 0;
+            let hoursEstimate = 0;
+            if (c.curriculumData) {
+              try {
+                const curr = JSON.parse(c.curriculumData);
+                lessonsCount = curr.reduce((acc: number, sec: any) => acc + (sec.lessons?.length || 0), 0);
+                hoursEstimate = curr.length; // rough estimate based on sections
+              } catch (e) {}
+            }
+  
+            const mapped: DetailedCourse = {
+              id: String(c.courseID || c.id || id),
+              title: c.courseTitle || c.title,
+              tutor: c.createdBy || c.tutorName || c.tutor || 'System Tutor',
+              category: c.category || 'General',
+              level: c.level || 'Beginner',
+              rating: rating,
+              students: 0,
+              lessons: lessonsCount,
+              hours: hoursEstimate,
+              price: finalPrice,
+              originalPrice: c.isPaid ? c.price : 0,
+              thumbColor: c.color || '#3b82f6',
+              tags: c.tags ? (typeof c.tags === 'string' ? c.tags.split(',') : c.tags) : [],
+              enrolled: c.enrolled || false,
+              progress: c.progress || 0,
+              certificateAvailable: true,
+              curriculumData: c.curriculumData,
+              description: c.description,
+              whatYoullLearn: c.whatYoullLearn, // Already parsed array from backend
+              requirements: c.requirements, // Already parsed array from backend
+              tutorBio: c.tutorBio,
+              reviews: c.reviews,
+              qa: c.qa
+            };
+  
+            setCourse(mapped)
+            setEnrolled(mapped.enrolled || false)
+          } else if (resData.success && !resData.data) {
+            toast.error("Course not found")
+          }
+        })
       .catch(err => console.error("Error fetching course detail:", err))
   }, [id])
 
@@ -96,7 +151,7 @@ export default function CourseDetailPage() {
       toast.error('Please sign in or select a candidate first')
       return
     }
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/AddToCart?candidateId=${candidateId}&courseId=${course.id}`, {
+    fetch(`${API_BASE_URL}/api/Course/AddToCart?candidateId=${candidateId}&courseId=${course.id}`, {
       method: 'POST'
     })
       .then(res => res.json())
@@ -192,7 +247,7 @@ export default function CourseDetailPage() {
               <Card>
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-sm font-semibold">{curriculum.length} sections · {curriculum.reduce((s: any, c: any) => s + c.lessons.length, 0)} lessons · {course.hours}h total</p>
+                    <p className="text-sm font-semibold">{curriculum.length} sections · {curriculum.reduce((s: any, c: any) => s + (c?.lessons?.length || 0), 0)} lessons · {course.hours}h total</p>
                   </div>
                   <Accordion type="multiple" defaultValue={['s0']}>
                     {curriculum.map((sec: any, i: number) => (
@@ -200,12 +255,12 @@ export default function CourseDetailPage() {
                         <AccordionTrigger className="text-xs hover:no-underline">
                           <div className="flex items-center justify-between w-full pr-3">
                             <span>{sec.title}</span>
-                            <span className="text-[10px] text-muted-foreground">{sec.lessons.length} lessons</span>
+                            <span className="text-[10px] text-muted-foreground">{sec?.lessons?.length || 0} lessons</span>
                           </div>
                         </AccordionTrigger>
                         <AccordionContent>
                           <ul className="space-y-1.5">
-                            {sec.lessons.map((l: any, j: number) => (
+                            {(sec?.lessons || []).map((l: any, j: number) => (
                               <li key={j} className="flex items-center justify-between text-xs px-3 py-2 rounded hover:bg-accent">
                                 <div className="flex items-center gap-2">
                                   {enrolled || l.preview ? <PlayCircle className="h-3.5 w-3.5 text-primary" /> : <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
@@ -324,7 +379,7 @@ export default function CourseDetailPage() {
               <>
                 <div>
                   <p className="text-2xl font-bold">{course.price === 0 ? 'Free' : `₹${course.price}`}</p>
-                  {course.price > 0 && <p className="text-[10px] text-muted-foreground line-through">₹{course.price * 3}</p>}
+                  {course.originalPrice && course.originalPrice > course.price && <p className="text-[10px] text-muted-foreground line-through">₹{course.originalPrice}</p>}
                 </div>
                 <Button className="w-full" onClick={() => { setEnrolled(true); toast.success('Enrolled!') }}>
                   {course.price === 0 ? 'Enroll for free' : 'Enroll now'}

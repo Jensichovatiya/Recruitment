@@ -140,7 +140,7 @@ export default function TutorOnboardingPage() {
         yearsExperience: formData.yearsExperience ? parseInt(formData.yearsExperience) : 0
       }
 
-      const response = await fetch('http://localhost:5238/api/Tutor/AddEdit', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Tutor/AddEdit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

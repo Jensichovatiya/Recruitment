@@ -8,8 +8,8 @@ export const BasicInfoSchema = z.object({
   level: z.string().min(1, "Please select a level"),
   language: z.string().min(1, "Please select a language"),
   coverImage: z.string().optional(),
-  whatYoullLearn: z.string().optional(),
-  requirements: z.string().optional(),
+  whatYoullLearn: z.array(z.string()).max(15, "Maximum 15 items allowed").default([]),
+  requirements: z.array(z.string()).max(15, "Maximum 15 items allowed").default([]),
   tutorBio: z.string().optional(),
 });
 
@@ -32,7 +32,7 @@ export const SettingsSchema = z.object({
 export const LessonSchema = z.object({
   id: z.string(),
   title: z.string().min(1, "Lesson title is required"),
-  type: z.enum(['video', 'reading', 'quiz']),
+  type: z.enum(['VIDEO', 'READING', 'QUIZ']),
   duration: z.string().optional(),
   url: z.string().optional(),
   content: z.string().optional(),

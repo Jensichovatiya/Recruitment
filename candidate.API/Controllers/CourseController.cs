@@ -24,9 +24,9 @@ namespace candidate.API.Controllers
         }
 
         [HttpGet("GetCourseById/{id}")]
-        public async Task<IActionResult> GetCourseByIdAsync(string id)
+        public async Task<IActionResult> GetCourseByIdAsync(string id, [FromQuery] int? candidateId)
         {
-            var result = await _courseService.GetCourseById(id);
+            var result = await _courseService.GetCourseById(id, candidateId);
             return result.Success ? Ok(result) : BadRequest(result);
         }
         [HttpPost("AddToCart")]
@@ -59,6 +59,12 @@ namespace candidate.API.Controllers
         public async Task<IActionResult> CheckoutAsync([FromBody] CheckoutDto checkout)
         {
             var result = await _courseService.ProcessCheckout(checkout);
+            return result.Success ? Ok(result) : BadRequest(result);
+        }
+        [HttpPost("EnrollFree")]
+        public async Task<IActionResult> EnrollFreeAsync([FromQuery] int candidateId, [FromQuery] int courseId)
+        {
+            var result = await _courseService.EnrollFreeCourse(candidateId, courseId);
             return result.Success ? Ok(result) : BadRequest(result);
         }
     }

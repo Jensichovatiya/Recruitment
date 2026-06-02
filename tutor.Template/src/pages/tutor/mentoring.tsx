@@ -40,7 +40,7 @@ export default function TutorMentoringPage() {
 
   const fetchSessions = async () => {
     try {
-      const response = await fetch('http://localhost:5238/api/Mentoring/GetAll')
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Mentoring/GetAll`)
       const data = await response.json()
       if (data.success) {
         setSessions(data.data)
@@ -59,7 +59,7 @@ export default function TutorMentoringPage() {
 
   const handleDelete = async (id: number) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/Mentoring/Delete/${id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Mentoring/Delete/${id}`, {
         method: 'DELETE'
       })
       const data = await response.json()
@@ -200,7 +200,7 @@ function SessionSheet({ open, initial, onClose, onSave }: SessionSheetProps) {
 
   const handleSubmit = async () => {
     try {
-      const response = await fetch('http://localhost:5238/api/Mentoring/AddEdit', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Mentoring/AddEdit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form)

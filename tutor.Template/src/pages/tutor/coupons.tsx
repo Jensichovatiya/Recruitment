@@ -55,7 +55,7 @@ export default function TutorCouponsPage() {
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Course/GetActiveCourses')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/GetActiveCourses`)
         const data = await response.json()
         if (data.success) {
           const mapped = data.data.map((c: any) => ({
@@ -74,7 +74,7 @@ export default function TutorCouponsPage() {
   useEffect(() => {
     const fetchCoupons = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Coupon/GetAll')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/GetAll`)
         const data = await response.json()
         if (data.success) {
           const mapped = data.data.map((c: any) => ({
@@ -126,7 +126,7 @@ export default function TutorCouponsPage() {
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/Coupon/Action`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/Action`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ couponID: parseInt(id.replace('cp', '')), actionType: 'Delete' })
@@ -146,7 +146,7 @@ export default function TutorCouponsPage() {
 
   const handleEditClick = async (id: string) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/Coupon/GetById/${id.replace('cp', '')}`)
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/GetById/${id.replace('cp', '')}`)
       const data = await response.json()
       if (data.success) {
         const c = data.data
@@ -178,7 +178,7 @@ export default function TutorCouponsPage() {
 
   const handleToggle = async (id: string) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/Coupon/Action`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/Action`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ couponID: parseInt(id.replace('cp', '')), actionType: 'ToggleStatus' })
@@ -200,7 +200,7 @@ export default function TutorCouponsPage() {
 
   const handleDuplicate = async (c: Coupon) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/Coupon/Action`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/Action`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ couponID: parseInt(c.id.replace('cp', '')), actionType: 'Duplicate' })
@@ -425,7 +425,7 @@ export function CouponSheet({
     }
 
     try {
-      const response = await fetch('http://localhost:5238/api/Coupon/AddEdit', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/AddEdit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request)

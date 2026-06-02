@@ -11,6 +11,8 @@ namespace tutor.API.Models
         public int? QuestionsCount { get; set; }
         public int? DurationMinutes { get; set; }
         public string? QuestionsData { get; set; }
+        public int? PassMark { get; set; }
+        public int? PointsPerQuestion { get; set; }
         public int? CreatedByTutorID { get; set; }
         public bool? IsActive { get; set; }
         public bool? IsDeleted { get; set; }

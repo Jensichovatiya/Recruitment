@@ -66,7 +66,7 @@ export default function CourseDetailPage() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}`)
+    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}${candidateId ? `?candidateId=${candidateId}` : ''}`)
       .then(res => res.json())
       .then(resData => {
         if (resData.success && resData.data) {
@@ -109,6 +109,27 @@ export default function CourseDetailPage() {
         }
       })
       .catch(err => console.error("Error adding to cart:", err))
+  }
+
+  const handleEnrollFree = () => {
+    if (!course) return
+    if (!candidateId) {
+      toast.error('Please sign in or select a candidate first')
+      return
+    }
+    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/EnrollFree?candidateId=${candidateId}&courseId=${course.id}`, {
+      method: 'POST'
+    })
+      .then(res => res.json())
+      .then(resData => {
+        if (resData.success) {
+          toast.success('Successfully enrolled!')
+          setEnrolled(true)
+        } else {
+          toast.error(resData.message || 'Failed to enroll')
+        }
+      })
+      .catch(err => console.error("Error enrolling:", err))
   }
 
   if (!course) {
@@ -161,9 +182,10 @@ export default function CourseDetailPage() {
               <Card>
                 <CardContent className="p-5">
                   <p className="text-sm font-semibold mb-2">About this course</p>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {course.description}
-                  </p>
+                  <div 
+                    className="text-xs text-muted-foreground leading-relaxed prose prose-sm max-w-none" 
+                    dangerouslySetInnerHTML={{ __html: course.description || '' }} 
+                  />
                 </CardContent>
               </Card>
               <Card>
@@ -192,7 +214,7 @@ export default function CourseDetailPage() {
               <Card>
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-sm font-semibold">{curriculum.length} sections · {curriculum.reduce((s: any, c: any) => s + c.lessons.length, 0)} lessons · {course.hours}h total</p>
+                    <p className="text-sm font-semibold">{curriculum.length} sections · {curriculum.reduce((s: any, c: any) => s + (c.lessons?.length || 0), 0)} lessons · {course.hours}h total</p>
                   </div>
                   <Accordion type="multiple" defaultValue={['s0']}>
                     {curriculum.map((sec: any, i: number) => (
@@ -200,17 +222,17 @@ export default function CourseDetailPage() {
                         <AccordionTrigger className="text-xs hover:no-underline">
                           <div className="flex items-center justify-between w-full pr-3">
                             <span>{sec.title}</span>
-                            <span className="text-[10px] text-muted-foreground">{sec.lessons.length} lessons</span>
+                            <span className="text-[10px] text-muted-foreground">{sec.lessons?.length || 0} lessons</span>
                           </div>
                         </AccordionTrigger>
                         <AccordionContent>
                           <ul className="space-y-1.5">
-                            {sec.lessons.map((l: any, j: number) => (
+                            {(sec.lessons || []).map((l: any, j: number) => (
                               <li key={j} className="flex items-center justify-between text-xs px-3 py-2 rounded hover:bg-accent">
                                 <div className="flex items-center gap-2">
-                                  {enrolled || l.preview ? <PlayCircle className="h-3.5 w-3.5 text-primary" /> : <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
-                                  <span className={enrolled || l.preview ? '' : 'text-muted-foreground'}>{l.title || l.t}</span>
-                                  {l.preview && <Badge variant="outline" className="text-[9px]">Preview</Badge>}
+                                  {enrolled || l.isFreePreview ? <PlayCircle className="h-3.5 w-3.5 text-primary" /> : <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
+                                  <span className={enrolled || l.isFreePreview ? '' : 'text-muted-foreground'}>{l.title || l.t}</span>
+                                  {l.isFreePreview && <Badge variant="outline" className="text-[9px]">Preview</Badge>}
                                 </div>
                                 <span className="text-[10px] text-muted-foreground">{l.duration || l.d}</span>
                               </li>
@@ -239,9 +261,10 @@ export default function CourseDetailPage() {
                         <span className="flex items-center gap-1"><Users className="h-3 w-3" />48,210 students</span>
                         <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" />12 courses</span>
                       </div>
-                      <p className="text-xs mt-3 text-muted-foreground leading-relaxed">
-                        {course.tutorBio}
-                      </p>
+                      <div 
+                        className="text-xs mt-3 text-muted-foreground leading-relaxed prose prose-sm max-w-none" 
+                        dangerouslySetInnerHTML={{ __html: course.tutorBio || '' }} 
+                      />
                     </div>
                   </div>
                 </CardContent>
@@ -326,7 +349,7 @@ export default function CourseDetailPage() {
                   <p className="text-2xl font-bold">{course.price === 0 ? 'Free' : `₹${course.price}`}</p>
                   {course.price > 0 && <p className="text-[10px] text-muted-foreground line-through">₹{course.price * 3}</p>}
                 </div>
-                <Button className="w-full" onClick={() => { setEnrolled(true); toast.success('Enrolled!') }}>
+                <Button className="w-full" onClick={course.price === 0 ? handleEnrollFree : handleAddToCart}>
                   {course.price === 0 ? 'Enroll for free' : 'Enroll now'}
                 </Button>
                 <Button variant="outline" className="w-full" onClick={handleAddToCart}>

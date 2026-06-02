@@ -7,12 +7,16 @@ import { Switch } from '@/components/ui/switch';
 import { Video, FileText, Upload, Plus, Trash2, Link as LinkIcon, Youtube, ListChecks, CheckCircle2, Circle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useCourseStore, Lesson } from '../store/courseStore';
+import { toast } from 'sonner';
 
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sectionId: string | null;
   lessonId: string | null;
+  isFinalExam?: boolean;
+  existingTestId?: number | null;
+  onSaveExam?: (testId: number) => void;
 }
 
 export function VideoLessonModal({ open, onOpenChange, sectionId, lessonId }: Props) {
@@ -32,7 +36,7 @@ export function VideoLessonModal({ open, onOpenChange, sectionId, lessonId }: Pr
   useEffect(() => {
     if (open && sectionId && lessonId) {
       const sec = sections.find(s => s.id === sectionId);
-      const les = sec?.lessons.find(l => l.id === lessonId);
+      const les = sec?.lessons?.find(l => l.id === lessonId);
       if (les) {
         setTitle(les.title || '');
         setDuration(les.duration || '');
@@ -49,18 +53,27 @@ export function VideoLessonModal({ open, onOpenChange, sectionId, lessonId }: Pr
       setDescription('');
       setResources([]);
     }
-  }, [open, sectionId, lessonId, sections]);
+  }, [open, sectionId, lessonId]);  // ⚠️ removed 'sections' from deps — prevents form reset during save
 
   const handleSave = () => {
-    if (!sectionId) return;
+    if (!title.trim()) {
+      toast.error('Lesson title is required.');
+      return;
+    }
+    const targetSectionId = sectionId || sections[0]?.id;
+    if (!targetSectionId) {
+      toast.error('No section available to add this lesson.');
+      return;
+    }
     
-    const data = { title, duration, isFreePreview, url, type: 'video' as const, description, resources };
+    const data = { title: title.trim(), duration, isFreePreview, url, type: 'VIDEO' as const, description, resources };
     
     if (lessonId) {
-      updateLessonData(sectionId, lessonId, data);
+      updateLessonData(targetSectionId, lessonId, data);
+      toast.success('Lesson updated!');
     } else {
-      // We need a store function to add with data
-      addLessonWithData?.(sectionId, data);
+      addLessonWithData?.(targetSectionId, data);
+      toast.success('Lesson added!');
     }
     onOpenChange(false);
   };
@@ -68,7 +81,7 @@ export function VideoLessonModal({ open, onOpenChange, sectionId, lessonId }: Pr
       const formData = new FormData();
       formData.append('file', file);
       try {
-        const res = await fetch('http://localhost:5238/api/Upload', {
+        const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Upload`, {
           method: 'POST',
           body: formData
         });
@@ -285,7 +298,7 @@ export function ReadingLessonModal({ open, onOpenChange, sectionId, lessonId }: 
   useEffect(() => {
     if (open && sectionId && lessonId) {
       const sec = sections.find(s => s.id === sectionId);
-      const les = sec?.lessons.find(l => l.id === lessonId);
+      const les = sec?.lessons?.find(l => l.id === lessonId);
       if (les) {
         setTitle(les.title || '');
         setDuration(les.duration || '');
@@ -302,17 +315,27 @@ export function ReadingLessonModal({ open, onOpenChange, sectionId, lessonId }: 
       setDescription('');
       setResources([]);
     }
-  }, [open, sectionId, lessonId, sections]);
+  }, [open, sectionId, lessonId]);  // ⚠️ removed 'sections' from deps — prevents form reset during save
 
   const handleSave = () => {
-    if (!sectionId) return;
+    if (!title.trim()) {
+      toast.error('Lesson title is required.');
+      return;
+    }
+    const targetSectionId = sectionId || sections[0]?.id;
+    if (!targetSectionId) {
+      toast.error('No section available to add this lesson.');
+      return;
+    }
     
-    const data = { title, duration, isFreePreview, content, type: 'reading' as const, description, resources };
+    const data = { title: title.trim(), duration, isFreePreview, content, type: 'READING' as const, description, resources };
     
     if (lessonId) {
-      updateLessonData(sectionId, lessonId, data);
+      updateLessonData(targetSectionId, lessonId, data);
+      toast.success('Lesson updated!');
     } else {
-      addLessonWithData?.(sectionId, data);
+      addLessonWithData?.(targetSectionId, data);
+      toast.success('Lesson added!');
     }
     onOpenChange(false);
   };
@@ -458,10 +481,14 @@ interface Question {
   ratingScale?: number;
 }
 
-export function QuizLessonModal({ open, onOpenChange, sectionId, lessonId }: Props) {
+export function QuizLessonModal({ open, onOpenChange, sectionId, lessonId, isFinalExam, existingTestId, onSaveExam }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
+  const [durationMinutes, setDurationMinutes] = useState<number | ''>('');
+  const [difficulty, setDifficulty] = useState('');
+  const [passMark, setPassMark] = useState<number | ''>('');
+  const [pointsPerQuestion, setPointsPerQuestion] = useState<number | ''>('');
   const [questions, setQuestions] = useState<Question[]>([]);
   const [testId, setTestId] = useState<number | null>(null);
 
@@ -470,72 +497,111 @@ export function QuizLessonModal({ open, onOpenChange, sectionId, lessonId }: Pro
   const addLessonWithData = useCourseStore(state => state.addLessonWithData);
 
   useEffect(() => {
-    if (open && sectionId && lessonId) {
-      const sec = sections.find(s => s.id === sectionId);
-      const les = sec?.lessons.find(l => l.id === lessonId);
-      if (les) {
-        setTitle(les.title || '');
-        setDescription(les.description || '');
-        setTestId(les.testId || null);
-        
-        if (les.testId) {
-          fetch(`http://localhost:5238/api/MockTest/GetById/${les.testId}`)
+    if (open) {
+      let currentTestId: number | null = null;
+      
+      if (isFinalExam) {
+        currentTestId = existingTestId || null;
+        setTestId(currentTestId);
+      } else if (sectionId && lessonId) {
+        const sec = sections.find(s => s.id === sectionId);
+        const les = sec?.lessons?.find(l => l.id === lessonId);
+        if (les) {
+          setTitle(les.title || '');
+          setDescription(les.description || '');
+          currentTestId = les.testId || null;
+          setTestId(currentTestId);
+        }
+      } else if (!lessonId) {
+        setTitle('');
+        setDescription('');
+        setCategory('');
+        setDurationMinutes('');
+        setDifficulty('');
+        setPassMark('');
+        setPointsPerQuestion('');
+        setQuestions([]);
+        setTestId(null);
+      }
+      
+      if (currentTestId) {
+        fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/GetById/${currentTestId}`)
             .then(res => res.json())
             .then(data => {
-              if (data.success && data.testDetail) {
-                 setCategory(data.testDetail.category || '');
-                 if (data.testDetail.questionsData) {
+              if (data.success && (data.data || data.testDetail)) {
+                 const details = data.data || data.testDetail;
+                 setCategory(details.category || '');
+                 setDurationMinutes(details.durationMinutes || '');
+                 setDifficulty(details.difficulty || '');
+                 setPassMark(details.passMark || '');
+                 setPointsPerQuestion(details.pointsPerQuestion || '');
+                 if (details.questionsData) {
                    try {
-                     setQuestions(JSON.parse(data.testDetail.questionsData));
+                     setQuestions(JSON.parse(details.questionsData));
                    } catch (e) {}
                  }
               }
             });
-        }
       }
-    } else if (open && !lessonId) {
-      setTitle('');
-      setDescription('');
-      setCategory('');
-      setQuestions([]);
-      setTestId(null);
     }
-  }, [open, sectionId, lessonId, sections]);
+  }, [open, sectionId, lessonId, isFinalExam, existingTestId]); // ⚠️ removed 'sections' from deps
 
   const handleSave = async () => {
-    if (!sectionId) return;
+    if (!title.trim()) {
+      toast.error('Quiz title is required.');
+      return;
+    }
+    const targetSectionId = sectionId || sections[0]?.id;
+    if (!isFinalExam && !targetSectionId) {
+      toast.error('No section available to add this quiz.');
+      return;
+    }
 
     const request = {
       testID: testId || 0,
       title: title || 'Untitled Quiz',
       category: category,
+      durationMinutes: durationMinutes ? Number(durationMinutes) : null,
+      difficulty: difficulty,
+      passMark: passMark ? Number(passMark) : null,
+      pointsPerQuestion: pointsPerQuestion ? Number(pointsPerQuestion) : null,
       questionsData: JSON.stringify(questions),
+      questionsCount: questions.length,
       isActive: true,
       isDeleted: false,
       createdByTutorID: 1
     };
 
     try {
-      const res = await fetch('http://localhost:5238/api/MockTest/AddEdit', {
+      const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/AddEdit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request)
       });
       const data = await res.json();
       if (data.success) {
-        const savedTestId = data.testDetail?.testID || data.testID || testId;
-        const lessonData = { title, description, type: 'quiz' as const, testId: savedTestId, duration: '' };
+        const savedTestId = data.data?.testID || (data.data || data.testDetail)?.testID || data.testID || testId;
         
-        if (lessonId) {
-          updateLessonData(sectionId, lessonId, lessonData);
+        if (isFinalExam && onSaveExam) {
+          onSaveExam(savedTestId);
         } else {
-          addLessonWithData?.(sectionId, lessonData);
+          const lessonData = { title, description, type: 'QUIZ' as const, testId: savedTestId, duration: '' };
+          
+          if (lessonId) {
+            updateLessonData(targetSectionId!, lessonId, lessonData);
+            toast.success('Quiz updated!');
+          } else {
+            addLessonWithData?.(targetSectionId!, lessonData);
+            toast.success('Quiz added!');
+          }
         }
         onOpenChange(false);
       } else {
+        toast.error('Failed to save quiz API');
         console.error('Failed to save quiz API:', data);
       }
     } catch (e) {
+      toast.error('Error saving quiz');
       console.error('Save quiz error:', e);
     }
   };

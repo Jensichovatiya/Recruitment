@@ -55,7 +55,7 @@ export default function TutorMockTestsPage() {
 
   const fetchTests = async () => {
     try {
-      const response = await fetch('http://localhost:5238/api/MockTest/GetAll')
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/GetAll`)
       const data = await response.json()
       if (data.success) {
         setTests(data.data)
@@ -74,7 +74,7 @@ export default function TutorMockTestsPage() {
 
   const handleDelete = async (id: number) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/MockTest/Delete/${id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/Delete/${id}`, {
         method: 'DELETE'
       })
       const data = await response.json()
@@ -198,7 +198,7 @@ function TestSheet({ open, initial, onClose, onSave }: TestSheetProps) {
   useEffect(() => {
     const fetchQuestionTypes = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/MockTest/QuestionTypes')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/QuestionTypes`)
         const data = await response.json()
         if (data.success && data.data) {
           setQuestionTypes(data.data.map((r: any) => r.lookupValue))
@@ -287,7 +287,7 @@ function TestSheet({ open, initial, onClose, onSave }: TestSheetProps) {
 
   const handleSubmit = async () => {
     try {
-      const response = await fetch('http://localhost:5238/api/MockTest/AddEdit', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/AddEdit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

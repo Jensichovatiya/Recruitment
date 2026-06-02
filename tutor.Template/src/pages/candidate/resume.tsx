@@ -129,7 +129,7 @@ export default function CandidateResumePage() {
 
     const delayDebounce = setTimeout(async () => {
       try {
-        await fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/UpdateResumeMetadata`, {
+        await fetch(`/api/Candidate/UpdateResumeMetadata`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json'
@@ -156,7 +156,7 @@ export default function CandidateResumePage() {
 
   useEffect(() => {
     if (!candidateId) return
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetProfile?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetProfile?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(resData => {
         if (resData.success && resData.data) {
@@ -179,19 +179,19 @@ export default function CandidateResumePage() {
           }
         }
       })
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetExperienceByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetExperienceByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ experience: r.data.map((item: any) => ({ id: item.experienceId.toString(), role: item.role, company: item.company, from: item.fromDate, to: item.toDate, current: item.isCurrent, desc: item.description })) }) })
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetEducationByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetEducationByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ education: r.data.map((item: any) => ({ id: item.educationId.toString(), degree: item.degree, school: item.school, field: item.field, from: item.fromDate, to: item.toDate, current: item.isCurrent, grade: item.grade, desc: item.description })) }) })
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetProjectsByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetProjectsByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ projects: r.data.map((item: any) => ({ id: item.projectId.toString(), title: item.title, tech: item.tech, link: item.link, completedOn: item.completedOn, desc: item.description })) }) })
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetSkillsByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetSkillsByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ skills: r.data }) })
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetCertificatesByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetCertificatesByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => {
         if (r.success && r.data) {
@@ -208,60 +208,60 @@ export default function CandidateResumePage() {
   }, [candidateId])
 
   const refreshExperience = () => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetExperienceByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetExperienceByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ experience: r.data.map((item: any) => ({ id: item.experienceId.toString(), role: item.role, company: item.company, from: item.fromDate, to: item.toDate, current: item.isCurrent, desc: item.description })) }) })
   }
   const refreshEducation = () => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetEducationByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetEducationByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ education: r.data.map((item: any) => ({ id: item.educationId.toString(), degree: item.degree, school: item.school, field: item.field, from: item.fromDate, to: item.toDate, current: item.isCurrent, grade: item.grade, desc: item.description })) }) })
   }
   const refreshProjects = () => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetProjectsByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetProjectsByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ projects: r.data.map((item: any) => ({ id: item.projectId.toString(), title: item.title, tech: item.tech, link: item.link, completedOn: item.completedOn, desc: item.description })) }) })
   }
   const refreshSkills = () => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/GetSkillsByCandidateId?candidateId=${candidateId}`)
+    fetch(`/api/Candidate/GetSkillsByCandidateId?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(r => { if (r.success && r.data) setCandidateProfile({ skills: r.data }) })
   }
 
   const handleSaveExperience = (e: Experience) => {
     const payload = { experienceId: expDrawer.editing ? parseInt(expDrawer.editing.id) : 0, candidateId: parseInt(candidateId), role: e.role, company: e.company, fromDate: e.from, toDate: e.to, isCurrent: e.current, description: e.desc }
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/SaveExperience`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    fetch(`/api/Candidate/SaveExperience`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(res => res.json()).then(r => { if (r.success) { toast.success(expDrawer.editing ? 'Experience updated' : 'Experience added'); refreshExperience() } })
   }
   const handleSaveEducation = (d: Education) => {
     const payload = { educationId: eduDrawer.editing ? parseInt(eduDrawer.editing.id) : 0, candidateId: parseInt(candidateId), degree: d.degree, school: d.school, field: d.field, fromDate: d.from, toDate: d.to, isCurrent: d.current, grade: d.grade, description: d.desc }
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/SaveEducation`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    fetch(`/api/Candidate/SaveEducation`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(res => res.json()).then(r => { if (r.success) { toast.success(eduDrawer.editing ? 'Education updated' : 'Education added'); refreshEducation() } })
   }
   const handleSaveProject = (p: Project) => {
     const payload = { projectId: projDrawer.editing ? parseInt(projDrawer.editing.id) : 0, candidateId: parseInt(candidateId), title: p.title, tech: p.tech, link: p.link, completedOn: p.completedOn, description: p.desc }
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/SaveProject`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    fetch(`/api/Candidate/SaveProject`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(res => res.json()).then(r => { if (r.success) { toast.success(projDrawer.editing ? 'Project updated' : 'Project added'); refreshProjects() } })
   }
 
   const handleDeleteExperience = (id: string) => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/DeleteExperience?experienceId=${id}`, { method: 'POST' })
+    fetch(`/api/Candidate/DeleteExperience?experienceId=${id}`, { method: 'POST' })
       .then(res => res.json()).then(r => { if (r.success) { toast.success('Experience removed'); refreshExperience() } })
   }
   const handleDeleteEducation = (id: string) => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/DeleteEducation?educationId=${id}`, { method: 'POST' })
+    fetch(`/api/Candidate/DeleteEducation?educationId=${id}`, { method: 'POST' })
       .then(res => res.json()).then(r => { if (r.success) { toast.success('Education removed'); refreshEducation() } })
   }
   const handleDeleteProject = (id: string) => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/DeleteProject?projectId=${id}`, { method: 'POST' })
+    fetch(`/api/Candidate/DeleteProject?projectId=${id}`, { method: 'POST' })
       .then(res => res.json()).then(r => { if (r.success) { toast.success('Project removed'); refreshProjects() } })
   }
   const handleAddSkill = (skillName: string) => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/AddSkill`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ candidateId: parseInt(candidateId), skillName }) })
+    fetch(`/api/Candidate/AddSkill`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ candidateId: parseInt(candidateId), skillName }) })
       .then(res => res.json()).then(r => { if (r.success) { toast.success('Skill added'); refreshSkills() } })
   }
   const handleDeleteSkill = (skillName: string) => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Candidate/DeleteSkill`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ candidateId: parseInt(candidateId), skillName }) })
+    fetch(`/api/Candidate/DeleteSkill`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ candidateId: parseInt(candidateId), skillName }) })
       .then(res => res.json()).then(r => { if (r.success) { toast.success('Skill removed'); refreshSkills() } })
   }
 

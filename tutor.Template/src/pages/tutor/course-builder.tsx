@@ -25,16 +25,7 @@ import { BasicInfoTab } from '@/features/courses/components/BasicInfoTab'
 import { CurriculumTab } from '@/features/courses/components/CurriculumTab'
 import { useCourseStore } from '@/features/courses/store/courseStore'
 
-interface Lesson { id: string; title: string; type: 'video'|'reading'|'quiz'; duration: string; url?: string }
-interface Section { id: string; title: string; lessons: Lesson[] }
-interface ExamQuestion { id: string; text: string; options: string[]; correct: number }
 
-const STARTER: Section[] = [
-  { id: 's1', title: 'Section 1: Introduction', lessons: [
-    { id: 'l1', title: 'Welcome to the course', type: 'video', duration: '5:00' },
-    { id: 'l2', title: 'Course overview', type: 'video', duration: '8:00' },
-  ]},
-]
 
 export default function TutorCourseBuilderPage() {
   const { id } = useParams()
@@ -43,11 +34,9 @@ export default function TutorCourseBuilderPage() {
 
   const [tab, setTab] = useState('basic')
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
-  const [showMockTestModal, setShowMockTestModal] = useState(false)
-  const [exam, setExam] = useState<ExamQuestion[]>([
-    { id: 'q1', text: 'Sample question?', options: ['Option A', 'Option B', 'Option C', 'Option D'], correct: 0 },
-  ])
+  const [isDataLoaded, setIsDataLoaded] = useState(isNew)
   const [coupons, setCoupons] = useState<Coupon[]>([])
+  const [availableMockTests, setAvailableMockTests] = useState<any[]>([])
   const [couponSheetOpen, setCouponSheetOpen] = useState(false)
   const [activeLesson, setActiveLesson] = useState<{ sid: string, lid: string } | null>(null)
 
@@ -55,7 +44,7 @@ export default function TutorCourseBuilderPage() {
     if (!isNew && id) {
       const fetchCoupons = async () => {
         try {
-          const response = await fetch(`http://localhost:5238/api/Coupon/GetAll?courseId=${id}`)
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/GetAll?courseId=${id}`)
           const data = await response.json()
           if (data.success) {
             const mapped = data.data.map((c: any) => ({
@@ -86,7 +75,7 @@ export default function TutorCourseBuilderPage() {
 
   const handleDeleteCoupon = async (couponId: string) => {
     try {
-      const response = await fetch(`http://localhost:5238/api/Coupon/Delete/${couponId.replace('cp', '')}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/Delete/${couponId.replace('cp', '')}`, {
         method: 'DELETE'
       })
       const data = await response.json()
@@ -101,7 +90,7 @@ export default function TutorCourseBuilderPage() {
       toast.error('Error deleting coupon')
     }
   }
-  const currentCourseId = id || 'new'
+  const [currentCourseId, setCurrentCourseId] = useState<string>(id || 'new')
   const meta = useCourseStore(state => state.meta)
   const setMeta = useCourseStore(state => state.setMeta)
   const pricing = useCourseStore(state => state.pricing)
@@ -110,6 +99,13 @@ export default function TutorCourseBuilderPage() {
   const setSettings = useCourseStore(state => state.setSettings)
   const sections = useCourseStore(state => state.sections)
   const setSections = useCourseStore(state => state.setSections)
+  const resetStore = useCourseStore(state => state.resetStore)
+  const exam = useCourseStore(state => state.exam)
+  const setExam = useCourseStore(state => state.setExam)
+  const mockTests = useCourseStore(state => state.mockTests)
+  const setMockTests = useCourseStore(state => state.setMockTests)
+  const draftStatus = useCourseStore(state => state.draftStatus)
+  const setDraftStatus = useCourseStore(state => state.setDraftStatus)
 
   const [dropdowns, setDropdowns] = useState<{
     categories: { value: string, text: string }[],
@@ -117,10 +113,102 @@ export default function TutorCourseBuilderPage() {
     languages: { value: string, text: string }[]
   }>({ categories: [], levels: [], languages: [] })
 
+
+  const fetchCourse = async (courseId: string) => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/GetById/${courseId}`)
+      const data = await response.json()
+      if (data.success && data.data) {
+        const c = data.data
+        setPricing({
+          price: c.price ? Number(c.price) : 0,
+          discount: c.discount ? Number(c.discount) : 0,
+          isPaid: c.isPaid ?? ((c.price ? Number(c.price) : 0) > 0),
+        })
+        setSettings({
+          allowQA: c.allowQA,
+          enableForum: c.enableForum,
+          allowDownloads: c.allowDownloads,
+          dripFeed: c.dripFeed,
+          autoCaptions: c.autoCaptions,
+        })
+        setMeta({
+          title: c.courseTitle,
+          subtitle: c.subtitle || '',
+          description: c.description || '',
+          category: c.category || '',
+          level: c.level || 'Beginner',
+          language: c.language || 'English',
+          coverImage: c.coverImage || '',
+          whatYoullLearn: Array.isArray(c.whatYoullLearn) ? c.whatYoullLearn : (c.whatYoullLearn ? c.whatYoullLearn.split('\n').filter((x: string) => x.trim() !== '') : []),
+          requirements: Array.isArray(c.requirements) ? c.requirements : (c.requirements ? c.requirements.split('\n').filter((x: string) => x.trim() !== '') : []),
+          tutorBio: c.tutorBio || '',
+        })
+        if (c.curriculumData) {
+          try {
+            const parsedSections = JSON.parse(c.curriculumData)
+            const safeSections = Array.isArray(parsedSections)
+              ? parsedSections.map((s: any, i: number) => ({
+                  id: s.id || `s${Date.now()}_${i}`,
+                  title: s.title || `Section ${i + 1}`,
+                  lessons: Array.isArray(s.lessons)
+                    ? s.lessons.map((l: any, j: number) => ({
+                        id: l.id || `l${Date.now()}_${i}_${j}`,
+                        title: l.title || 'Untitled lesson',
+                        type: (l.type as 'video' | 'reading' | 'quiz') || 'video',
+                        duration: l.duration || '0:00',
+                        url: l.url || undefined,
+                        content: l.content || undefined,
+                        description: l.description || undefined,
+                        isFreePreview: l.isFreePreview ?? l.preview ?? false,
+                        resources: l.resources || [],
+                        testId: l.testId || undefined,
+                      }))
+                    : [],
+                }))
+              : []
+            setSections(safeSections)
+          } catch (e) {
+            console.warn('Failed to parse curriculumData', e)
+          }
+        }
+        if (c.examData) {
+          try {
+            const examObj = JSON.parse(c.examData)
+            // Read all settings from DB — do NOT hardcode
+            setSettings({
+              certificateEnabled: examObj.certificateEnabled ?? true,
+              requireMockTest: examObj.requireMockTest ?? false,
+              examPassMark: examObj.examPassMark ?? 70,
+              examDuration: examObj.examDuration ?? 60,
+              finalExamId: examObj.finalExamId ?? null,
+            })
+            if (examObj.finalExamQuestions) setExam(examObj.finalExamQuestions)
+            if (examObj.mockTests) setMockTests(examObj.mockTests)
+          } catch (e) {
+            console.warn('Failed to parse examData', e)
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching course:', error)
+    } finally {
+      setIsDataLoaded(true)
+    }
+  }
+
+  // Reset store and fetch course in ONE effect — prevents race condition
+  useEffect(() => {
+    resetStore()
+    if (!isNew && id) {
+      fetchCourse(id)
+    }
+  }, [id, isNew])
+
   useEffect(() => {
     const fetchDropdowns = async () => {
       try {
-        const response = await fetch('http://localhost:5238/api/Course/GetDropdownData')
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/GetDropdownData`)
         const data = await response.json()
         if (data.success) {
           setDropdowns(data.data)
@@ -129,87 +217,72 @@ export default function TutorCourseBuilderPage() {
         console.error('Error fetching dropdowns:', error)
       }
     }
-    fetchDropdowns()
-  }, [])
-
-  useEffect(() => {
-    const fetchCourse = async () => {
-      if (isNew) return
+    
+    const fetchMockTests = async () => {
       try {
-        const response = await fetch(`http://localhost:5238/api/Course/GetById/${id}`)
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/GetAll`)
         const data = await response.json()
-        if (data.success && data.data) {
-          const c = data.data
-            setPricing({
-              price: c.price ? Number(c.price) : 0,
-              discount: c.discount ? Number(c.discount) : 0,
-              isPaid: c.isPaid ?? ((c.price ? Number(c.price) : 0) > 0),
-            })
-            setSettings({
-              certificateEnabled: true,
-              examPassMark: 70,
-              allowQA: c.allowQA,
-              enableForum: c.enableForum,
-              allowDownloads: c.allowDownloads,
-              dripFeed: c.dripFeed,
-              autoCaptions: c.autoCaptions,
-            })
-            setMeta({
-              title: c.courseTitle,
-              subtitle: c.subtitle || '',
-              description: c.description || '',
-              category: c.category || '',
-              level: c.level || 'Beginner',
-              language: c.language || 'English',
-              coverImage: c.coverImage || '',
-              whatYoullLearn: c.whatYoullLearn ? c.whatYoullLearn.join('\n') : '',
-              requirements: c.requirements ? c.requirements.join('\n') : '',
-              tutorBio: c.tutorBio || '',
-            })
-          if (c.curriculumData) {
-            try {
-              setSections(JSON.parse(c.curriculumData))
-            } catch (e) {
-              console.warn('Failed to parse curriculumData', e)
-              setSections([{ id: 's1', title: 'Default Section', lessons: [{ id: 'l1', title: c.curriculumData, type: 'reading', duration: '0:00' }] }])
-            }
-          }
-          if (c.examData) {
-            try {
-              const examObj = JSON.parse(c.examData)
-              if (examObj.questions) setExam(examObj.questions)
-              if (examObj.passMark) setSettings({ examPassMark: examObj.passMark })
-              if (examObj.certificateEnabled !== undefined) setSettings({ certificateEnabled: examObj.certificateEnabled })
-            } catch (e) {
-              console.warn('Failed to parse examData', e)
-              setExam([{ id: 'q1', text: c.examData, options: ['Option A', 'Option B', 'Option C', 'Option D'], correct: 0 }])
-            }
-          }
+        if (data.success) {
+          setAvailableMockTests(data.data || [])
         }
       } catch (error) {
-        console.error('Error fetching course:', error)
+        console.error('Error fetching mock tests:', error)
       }
     }
-    fetchCourse()
-  }, [id, isNew])
+
+    fetchDropdowns()
+    fetchMockTests()
+  }, [])
 
   useEffect(() => {
     if (dropdowns.categories.length > 0 && meta.category) {
       const categoryItem = dropdowns.categories.find(item => item.text === meta.category || item.value === meta.category)
       if (categoryItem && categoryItem.value !== meta.category) {
-        setMeta(prev => ({ ...prev, category: categoryItem.value }))
+        setMeta({ category: categoryItem.value })
       }
     }
   }, [dropdowns, meta.category])
 
-  const totalLessons = sections.reduce((s, sec) => s + sec.lessons.length, 0)
-
-  const addExamQ = () => setExam([...exam, { id: `q${Date.now()}`, text: 'New question', options: ['', '', '', ''], correct: 0 }])
+  const totalLessons = (sections || []).reduce((s, sec) => s + (sec?.lessons?.length || 0), 0)
 
   const saveCourse = async (isDraft: boolean, isAutoSave = false) => {
     try {
+      // Save Final Exam to MockTest — use stored finalExamId to UPDATE, not always INSERT
+      let finalExamDbId = settings.finalExamId || null;
+      if (exam.length > 0) {
+        const payload = {
+          testID: finalExamDbId || 0,  // >0 = UPDATE existing, 0 = INSERT new
+          title: meta.title ? `${meta.title} - Final Exam` : 'Final Exam',
+          category: meta.category,
+          durationMinutes: settings.examDuration || 60,
+          difficulty: 'Hard',
+          passMark: settings.examPassMark,
+          questionsData: JSON.stringify(exam),
+          questionsCount: exam.length,
+          isActive: true,
+          isDeleted: false,
+          createdByTutorID: 1
+        };
+        try {
+          const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/MockTest/AddEdit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (data.success) {
+            const returnedId = data.data?.testID || (data.data || data.testDetail)?.testID || data.testID;
+            finalExamDbId = returnedId;
+            // Persist the finalExamId so next save updates instead of inserting
+            if (returnedId && !settings.finalExamId) {
+              setSettings({ finalExamId: returnedId });
+            }
+          }
+        } catch (e) { console.error('Failed to save final exam', e); }
+      }
+
       const dataToSubmit = {
-        courseID: id ? parseInt(id) : 0,
+        courseID: currentCourseId !== 'new' ? parseInt(currentCourseId) : 0,
         courseTitle: meta.title,
         subtitle: meta.subtitle,
         description: meta.description,
@@ -218,7 +291,13 @@ export default function TutorCourseBuilderPage() {
         language: meta.language,
         coverImage: meta.coverImage || '',
         curriculumData: JSON.stringify(sections),
-        examData: JSON.stringify({ questions: exam, passMark: settings.examPassMark, certificateEnabled: settings.certificateEnabled, requireMockTest: settings.requireMockTest }),
+        examData: JSON.stringify({ 
+          certificateEnabled: settings.certificateEnabled, 
+          requireMockTest: settings.requireMockTest,
+          finalExamQuestions: exam,
+          mockTests: mockTests,
+          finalExamId: finalExamDbId
+        }),
         isPaid: pricing.isPaid,
         price: pricing.price,
         discount: pricing.discount,
@@ -227,17 +306,17 @@ export default function TutorCourseBuilderPage() {
         allowDownloads: settings.allowDownloads,
         dripFeed: settings.dripFeed,
         autoCaptions: settings.autoCaptions,
-        whatYoullLearn: meta.whatYoullLearn.split('\n').filter(x => x.trim() !== ''),
-        requirements: meta.requirements.split('\n').filter(x => x.trim() !== ''),
+        whatYoullLearn: meta.whatYoullLearn,
+        requirements: meta.requirements,
         tutorBio: meta.tutorBio,
         createdBy: 'Admin',
         sourceFrom: 'Web Portal',
-        status: isDraft ? 'Draft' : 'Public',
+        status: isDraft ? 'Draft' : 'Published',
         isActive: true,
         isDeleted: false
       }
 
-      const response = await fetch('http://localhost:5238/api/Course/AddEdit', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Course/AddEdit`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -247,25 +326,43 @@ export default function TutorCourseBuilderPage() {
       const data = await response.json()
       if (data.success) {
         setLastSaved(new Date())
+        if (isAutoSave) setDraftStatus('saved')
+        
+        const newCourseId = data.data?.courseID?.toString() || data.data?.CourseID?.toString();
+        if (currentCourseId === 'new' && newCourseId) {
+          setCurrentCourseId(newCourseId);
+          window.history.replaceState(null, '', `/tutor/courses/${newCourseId}`);
+        }
+
         if (!isAutoSave) {
           toast.success(isDraft ? 'Draft saved!' : 'Sent for review!')
           navigate('/tutor/courses')
         }
       } else {
+        if (isAutoSave) setDraftStatus('error')
         if (!isAutoSave) toast.error(data.message || 'Error saving course')
       }
     } catch (error) {
+      if (isAutoSave) setDraftStatus('error')
       if (!isAutoSave) toast.error('Failed to save course')
     }
   }
 
   useEffect(() => {
+    // Prevent autosaving when data is not fully loaded, or when title is missing
+    if (!isDataLoaded) return;
     if (!meta.title || meta.title.trim() === '') return;
-    const timer = setTimeout(() => {
-      saveCourse(true, true)
-    }, 5000);
+    
+    // Set status to idle initially when changes happen
+    setDraftStatus('idle');
+
+    const timer = setTimeout(async () => {
+      setDraftStatus('saving');
+      await saveCourse(true, true);
+    }, 3000);
+    
     return () => clearTimeout(timer);
-  }, [meta, sections, exam, pricing, settings]);
+  }, [meta, sections, exam, mockTests, pricing, settings, isDataLoaded]);
 
   return (
     <TutorPortalLayout
@@ -273,12 +370,29 @@ export default function TutorCourseBuilderPage() {
       subtitle={`${sections.length} sections · ${totalLessons} lessons`}
       actions={
         <div className="flex gap-2 items-center">
-          {lastSaved && (
-            <span className="text-xs text-muted-foreground mr-2 flex items-center">
-              <Save className="w-3.5 h-3.5 mr-1" />
-              Saved {lastSaved.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
-            </span>
-          )}
+          <span className={cn(
+            "text-xs mr-2 flex items-center font-medium",
+            draftStatus === 'saving' ? "text-amber-500 animate-pulse" : 
+            draftStatus === 'error' ? "text-red-500" :
+            draftStatus === 'idle' ? "text-slate-400" :
+            "text-emerald-500"
+          )}>
+            {draftStatus === 'saving' ? (
+              <>Saving...</>
+            ) : draftStatus === 'error' ? (
+              <>Save failed</>
+            ) : draftStatus === 'idle' && lastSaved ? (
+              <>Unsaved changes</>
+            ) : lastSaved ? (
+              <>
+                <Save className="w-3.5 h-3.5 mr-1" />
+                Saved {lastSaved.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+              </>
+            ) : null}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => saveCourse(true, false)}>
+            Save draft
+          </Button>
           <Button variant="outline" size="sm" asChild>
             <Link to="/tutor/courses"><ChevronLeft className="h-3.5 w-3.5 mr-1" />Exit builder</Link>
           </Button>
@@ -311,9 +425,9 @@ export default function TutorCourseBuilderPage() {
           />
         </TabsContent>
 
-        {/* EXAM */}
-        <TabsContent value="exam" className="mt-4 space-y-4">
-          <Card className="border-slate-200 shadow-sm">
+          {/* FINAL EXAM */}
+          <TabsContent value="exam" className="mt-4">
+            <Card className="mb-4 border-slate-200 shadow-sm">
             <CardHeader className="pb-3 border-b bg-slate-50/50 rounded-t-xl">
               <CardTitle className="text-sm flex items-center gap-2"><Lock className="h-4 w-4" />Practice before final exam</CardTitle>
             </CardHeader>
@@ -329,80 +443,211 @@ export default function TutorCourseBuilderPage() {
                 />
               </div>
               
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-semibold">Mock tests (0)</span>
-                  <Button size="sm" variant="outline" className="h-7 text-xs px-2" onClick={() => setShowMockTestModal(true)}><Plus className="h-3.5 w-3.5 mr-1" />Add mock test</Button>
+              {settings.requireMockTest && (
+                <div>
+                  <div className="flex items-center justify-between mb-2 mt-4">
+                    <span className="text-xs font-semibold">Selected Mock tests ({mockTests.length})</span>
+                    <div className="w-64">
+                      <Select onValueChange={(val) => {
+                        const selected = availableMockTests.find(m => m.testID.toString() === val);
+                        if (selected && !mockTests.find(m => m.dbId === selected.testID)) {
+                          setMockTests([...mockTests, {
+                            id: `m${Date.now()}`,
+                            dbId: selected.testID,
+                            title: selected.title,
+                            description: selected.category || '',
+                            questionsCount: selected.questionsCount || 0,
+                            timeLimit: selected.durationMinutes || 0,
+                            passMark: selected.passMark || 0,
+                            isRequired: true
+                          }]);
+                        }
+                      }}>
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue placeholder="Add mock test..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableMockTests.filter(amt => !mockTests.some(mt => mt.dbId === amt.testID)).map(amt => (
+                            <SelectItem key={amt.testID} value={amt.testID.toString()} className="text-xs">
+                              {amt.title} ({amt.questionsCount} Qs)
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  {mockTests.length === 0 ? (
+                    <div className="border border-dashed rounded-lg p-8 bg-slate-50/50 flex flex-col items-center justify-center text-center">
+                      <ClipboardList className="h-8 w-8 text-slate-300 mb-2" />
+                      <p className="text-xs font-medium text-slate-600">No mock tests attached</p>
+                      <p className="text-[10px] text-slate-400 mt-1">Select from your existing mock tests to attach them.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {mockTests.map((mt, i) => (
+                        <div key={mt.id} className="border rounded-lg p-3 bg-white shadow-sm flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Badge variant="outline" className="text-[10px] bg-slate-50">#{i + 1}</Badge>
+                            <div>
+                              <span className="font-semibold text-sm block">{mt.title || 'Untitled mock test'}</span>
+                              <div className="flex items-center gap-2 text-[10px] text-slate-500 mt-1">
+                                <span className="flex items-center gap-1"><ListChecks className="h-3 w-3" />{mt.questionsCount} Q</span>
+                                <span className="flex items-center gap-1"><PlayCircle className="h-3 w-3" />{mt.timeLimit} min</span>
+                                {mt.isRequired && <Badge variant="secondary" className="text-[9px] bg-blue-50 text-blue-600 hover:bg-blue-50 py-0 h-4">Required</Badge>}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="text-slate-500">Required:</span>
+                              <Switch checked={mt.isRequired} onCheckedChange={v => setMockTests(mockTests.map(m => m.id === mt.id ? {...m, isRequired: v} : m))} />
+                            </div>
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-400 hover:text-red-500" onClick={() => setMockTests(mockTests.filter(m => m.id !== mt.id))}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div className="border border-dashed rounded-lg p-8 bg-slate-50/50 flex flex-col items-center justify-center text-center">
-                  <ClipboardList className="h-8 w-8 text-slate-300 mb-2" />
-                  <p className="text-xs font-medium text-slate-600">No mock tests added yet</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Add at least one for students to practice with.</p>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
           
           <div className="grid gap-4 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-sm flex items-center gap-2"><Award className="h-4 w-4" />Final exam questions</CardTitle>
-                <Button size="sm" onClick={addExamQ}><Plus className="mr-1 h-3.5 w-3.5" />Add question</Button>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {exam.map((q, qi) => (
-                  <div key={q.id} className="rounded-lg border p-4 bg-muted/20">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Badge variant="outline" className="text-[10px]">Q{qi + 1}</Badge>
-                      <Input
-                        value={q.text}
-                        onChange={(e) => setExam(exam.map(x => x.id === q.id ? { ...x, text: e.target.value } : x))}
-                        placeholder="Question text"
-                        className="h-9 text-xs flex-1"
-                      />
-                      <Button size="icon-sm" variant="ghost" className="text-destructive" onClick={() => setExam(exam.filter(x => x.id !== q.id))}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+              <Card className="lg:col-span-2">
+                <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                  <CardTitle className="text-sm flex items-center gap-2"><Award className="h-4 w-4" />Final exam questions</CardTitle>
+                  <Button size="sm" className="bg-blue-600 h-7 text-xs px-2" onClick={() => setExam([...exam, { id: `q${Date.now()}`, text: 'New question', type: 'SingleChoice', options: ['Option A', 'Option B', 'Option C', 'Option D'], correctOptions: [0] }])}>
+                    <Plus className="mr-1 h-3.5 w-3.5" /> Add question
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {exam.length === 0 ? (
+                    <div className="border border-dashed rounded-lg p-8 bg-slate-50/50 flex flex-col items-center justify-center text-center">
+                      <div className="h-12 w-12 rounded-full bg-blue-100 flex items-center justify-center mb-3">
+                        <FileText className="h-6 w-6 text-blue-600" />
+                      </div>
+                      <h4 className="font-semibold text-slate-800 mb-1">No questions added</h4>
+                      <p className="text-xs text-slate-500 max-w-sm">Create questions to test your students' knowledge.</p>
                     </div>
-                    <RadioGroup value={q.correct.toString()} onValueChange={(v) => setExam(exam.map(x => x.id === q.id ? { ...x, correct: Number(v) } : x))}>
-                      {q.options.map((opt, oi) => (
-                        <div key={oi} className="flex items-center gap-2">
-                          <RadioGroupItem value={oi.toString()} id={`${q.id}-${oi}`} />
-                          <Input
-                            value={opt}
-                            onChange={(e) => setExam(exam.map(x => x.id === q.id ? { ...x, options: x.options.map((o, i) => i === oi ? e.target.value : o) } : x))}
-                            placeholder={`Option ${String.fromCharCode(65 + oi)}`}
-                            className="h-8 text-xs flex-1"
-                          />
-                          {q.correct === oi && <Badge className="text-[9px] bg-green-500/15 text-green-700 dark:text-green-400 hover:bg-green-500/15">Correct</Badge>}
+                  ) : (
+                    <div className="space-y-4">
+                      {exam.map((q, qIndex) => (
+                        <div key={q.id} className="border rounded-lg p-4 bg-white shadow-sm flex gap-4 items-start group">
+                          <div className="mt-2 text-xs font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">Q{qIndex + 1}</div>
+                          <div className="flex-1 space-y-3">
+                            <div className="flex gap-2">
+                              <Input className="h-9 text-sm font-medium border-transparent hover:border-slate-200 focus:border-blue-500 bg-slate-50/50 flex-1" value={q.text} onChange={e => setExam(exam.map(eq => eq.id === q.id ? {...eq, text: e.target.value} : eq))} />
+                              <Select value={q.type} onValueChange={(val: any) => setExam(exam.map(eq => eq.id === q.id ? {...eq, type: val, options: val === 'TrueFalse' ? ['True', 'False'] : eq.options, correctOptions: val === 'TrueFalse' ? [0] : eq.correctOptions} : eq))}>
+                                <SelectTrigger className="w-36 h-9 text-xs bg-slate-50"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="SingleChoice">Single Choice</SelectItem>
+                                  <SelectItem value="MultipleChoice">Multiple Choice</SelectItem>
+                                  <SelectItem value="TrueFalse">True/False</SelectItem>
+                                  <SelectItem value="ShortAnswer">Short Answer</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <div className="w-20 relative">
+                                <Input type="number" className="h-9 text-xs pr-6 bg-slate-50" value={q.points || 1} onChange={e => setExam(exam.map(eq => eq.id === q.id ? {...eq, points: Number(e.target.value)} : eq))} />
+                                <span className="absolute right-2 top-2.5 text-[10px] text-slate-400">pts</span>
+                              </div>
+                            </div>
+                            
+                            <div className="space-y-2 pl-2 border-l-2 border-slate-100">
+                              {(q.type === 'SingleChoice' || q.type === 'MultipleChoice') && q.options.map((opt, oIndex) => (
+                                <div key={oIndex} className="flex items-center gap-3">
+                                  <div 
+                                    className={cn("h-4 w-4 border flex items-center justify-center cursor-pointer shrink-0", 
+                                      q.type === 'SingleChoice' ? 'rounded-full' : 'rounded-sm',
+                                      q.correctOptions.includes(oIndex) ? "border-blue-500 bg-blue-500" : "border-slate-300")}
+                                    onClick={() => {
+                                      setExam(exam.map(eq => {
+                                        if (eq.id !== q.id) return eq;
+                                        if (q.type === 'SingleChoice') return {...eq, correctOptions: [oIndex]};
+                                        const newOpts = eq.correctOptions.includes(oIndex) ? eq.correctOptions.filter(o => o !== oIndex) : [...eq.correctOptions, oIndex];
+                                        return {...eq, correctOptions: newOpts};
+                                      }))
+                                    }}
+                                  >
+                                    {q.correctOptions.includes(oIndex) && <div className={cn("bg-white", q.type === 'SingleChoice' ? 'h-1.5 w-1.5 rounded-full' : 'h-2 w-2 rounded-sm')} />}
+                                  </div>
+                                  <Input className="h-8 text-xs bg-transparent flex-1" value={opt} onChange={e => setExam(exam.map(eq => eq.id === q.id ? {...eq, options: eq.options.map((o, i) => i === oIndex ? e.target.value : o)} : eq))} />
+                                  <Button size="icon" variant="ghost" className="h-6 w-6 text-slate-300 hover:text-red-500" onClick={() => setExam(exam.map(eq => eq.id === q.id ? {...eq, options: eq.options.filter((_, i) => i !== oIndex)} : eq))}>
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              ))}
+                              
+                              {(q.type === 'SingleChoice' || q.type === 'MultipleChoice') && (
+                                <Button size="sm" variant="ghost" className="h-6 text-[10px] text-blue-600 p-0 ml-7 hover:bg-transparent hover:underline" onClick={() => setExam(exam.map(eq => eq.id === q.id ? {...eq, options: [...eq.options, 'New option']} : eq))}>
+                                  + Add option
+                                </Button>
+                              )}
+
+                              {q.type === 'TrueFalse' && (
+                                <div className="flex gap-4">
+                                  {['True', 'False'].map((opt, oIndex) => (
+                                    <div key={oIndex} className="flex items-center gap-2 cursor-pointer" onClick={() => setExam(exam.map(eq => eq.id === q.id ? {...eq, options: ['True', 'False'], correctOptions: [oIndex]} : eq))}>
+                                      <div className={cn("h-4 w-4 rounded-full border flex items-center justify-center shrink-0", q.correctOptions.includes(oIndex) ? "border-blue-500 bg-blue-500" : "border-slate-300")}>
+                                        {q.correctOptions.includes(oIndex) && <div className="h-1.5 w-1.5 bg-white rounded-full" />}
+                                      </div>
+                                      <span className="text-xs font-medium">{opt}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+
+                              {q.type === 'ShortAnswer' && (
+                                <div className="mt-2">
+                                  <Input className="h-8 text-xs bg-transparent w-full" placeholder="Type correct answer text here..." value={q.correctAnswerText || ''} onChange={e => setExam(exam.map(eq => eq.id === q.id ? {...eq, correctAnswerText: e.target.value} : eq))} />
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-slate-400 opacity-0 group-hover:opacity-100 hover:text-red-500 transition-opacity mt-1" onClick={() => setExam(exam.filter(eq => eq.id !== q.id))}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
                       ))}
-                    </RadioGroup>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="pb-2"><CardTitle className="text-sm">Exam settings</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-medium">Issue certificate</p>
+                      <p className="text-[10px] text-muted-foreground">On passing the exam</p>
+                    </div>
+                    <Switch checked={settings.certificateEnabled} onCheckedChange={(v) => setSettings({ certificateEnabled: v })} />
                   </div>
-                ))}
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm">Exam settings</CardTitle></CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-xs font-medium">Issue certificate</p>
-                    <p className="text-[10px] text-muted-foreground">On passing the exam</p>
+                  <div className="mt-3">
+                    <Label className="text-xs text-slate-600 mb-1.5 block">Pass mark (%)</Label>
+                    <Input type="number" className="h-8 text-xs" value={settings.examPassMark} onChange={e => setSettings({ examPassMark: Number(e.target.value) })} />
                   </div>
-                  <Switch checked={settings.certificateEnabled} onCheckedChange={(v) => setSettings({ certificateEnabled: v })} />
-                </div>
-                <div>
-                  <Label className="text-xs">Pass mark (%)</Label>
-                  <Input type="number" min={0} max={100} value={settings.examPassMark} onChange={(e) => setSettings({ examPassMark: Number(e.target.value) })} className="mt-1 h-9 text-xs" />
-                </div>
-                <div className="bg-primary/5 border border-primary/30 rounded-md p-3 text-xs space-y-1">
-                  <p className="font-semibold flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-primary" />AI generator</p>
-                  <p className="text-muted-foreground">Generate quiz questions from your lesson transcripts.</p>
-                  <Button size="sm" variant="outline" className="w-full mt-2 h-7 text-[10px]"><Sparkles className="h-3 w-3 mr-1" />Generate 10 questions</Button>
-                </div>
-              </CardContent>
-            </Card>
+                  <div className="mt-3">
+                    <Label className="text-xs text-slate-600 mb-1.5 block">Duration (mins)</Label>
+                    <Input type="number" className="h-8 text-xs" value={settings.examDuration || 60} onChange={e => setSettings({ examDuration: Number(e.target.value) })} />
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-slate-100">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-700">Total Marks</span>
+                      <Badge variant="secondary" className="bg-blue-50 text-blue-700 hover:bg-blue-50 border-blue-200">
+                        {exam.reduce((acc, q) => acc + (q.points || 1), 0)} pts
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="bg-primary/5 border border-primary/30 rounded-md p-3 text-xs space-y-1 mt-4">
+                    <p className="font-semibold flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5 text-primary" />AI generator</p>
+                    <p className="text-muted-foreground">Generate quiz questions from your lesson transcripts.</p>
+                    <Button size="sm" variant="outline" className="w-full mt-2 h-7 text-[10px]"><Sparkles className="h-3 w-3 mr-1" />Generate 10 questions</Button>
+                  </div>
+                </CardContent>
+              </Card>
           </div>
           
           <div className="flex justify-between items-center p-4 border-t bg-slate-50/50 rounded-b-xl mt-4 border border-slate-200">
@@ -413,44 +658,11 @@ export default function TutorCourseBuilderPage() {
               <Button variant="outline" onClick={() => saveCourse(true)}>
                 <Save className="mr-2 h-4 w-4" /> Save draft
               </Button>
-              <Button className="bg-blue-600 hover:bg-blue-700" onClick={() => setTab('pricing')}>
+              <Button className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => setTab('pricing')}>
                 Next: Pricing <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </div>
           </div>
-          
-          {/* Mock Test Modal */}
-          <Dialog open={showMockTestModal} onOpenChange={setShowMockTestModal}>
-            <DialogContent className="sm:max-w-[425px]">
-              <DialogHeader>
-                <DialogTitle>Add Mock Test</DialogTitle>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="mock-title" className="text-right text-xs">
-                    Title
-                  </Label>
-                  <Input id="mock-title" placeholder="e.g. Practice Exam 1" className="col-span-3 text-xs h-9" />
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="mock-duration" className="text-right text-xs">
-                    Duration (min)
-                  </Label>
-                  <Input id="mock-duration" type="number" placeholder="60" className="col-span-3 text-xs h-9" />
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="mock-passmark" className="text-right text-xs">
-                    Pass mark (%)
-                  </Label>
-                  <Input id="mock-passmark" type="number" placeholder="70" className="col-span-3 text-xs h-9" />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" size="sm" onClick={() => setShowMockTestModal(false)}>Cancel</Button>
-                <Button size="sm" className="bg-blue-600" onClick={() => setShowMockTestModal(false)}>Create mock test</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
         </TabsContent>
 
         {/* PRICING */}
@@ -462,42 +674,51 @@ export default function TutorCourseBuilderPage() {
                 <div>
                   <Label className="text-xs">Course type</Label>
                   <RadioGroup value={pricing.isPaid ? 'paid' : 'free'} onValueChange={(v) => setPricing({ isPaid: v === 'paid' })} className="grid grid-cols-2 gap-3 mt-2">
-                    <Label htmlFor="paid" className={cn('flex items-start gap-2 p-3 rounded-md border cursor-pointer', pricing.isPaid && 'border-primary bg-primary/5')}>
+                    <Label htmlFor="paid" className={cn('flex items-start gap-2 p-3 rounded-md border cursor-pointer transition-colors', pricing.isPaid ? 'border-blue-500 bg-blue-50/50' : 'hover:bg-slate-50')}>
                       <RadioGroupItem id="paid" value="paid" />
                       <div><p className="text-xs font-medium">Paid</p><p className="text-[10px] text-muted-foreground">Set a price, earn revenue</p></div>
                     </Label>
-                    <Label htmlFor="free" className={cn('flex items-start gap-2 p-3 rounded-md border cursor-pointer', !pricing.isPaid && 'border-primary bg-primary/5')}>
+                    <Label htmlFor="free" className={cn('flex items-start gap-2 p-3 rounded-md border cursor-pointer transition-colors', !pricing.isPaid ? 'border-blue-500 bg-blue-50/50' : 'hover:bg-slate-50')}>
                       <RadioGroupItem id="free" value="free" />
                       <div><p className="text-xs font-medium">Free</p><p className="text-[10px] text-muted-foreground">Build audience first</p></div>
                     </Label>
                   </RadioGroup>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <Label className="text-xs">Price (₹)</Label>
-                    <Input type="number" value={pricing.price} onChange={(e) => setPricing({ price: Number(e.target.value) })} disabled={!pricing.isPaid} className="mt-1 h-9 text-xs" />
+
+                <div className={cn("transition-opacity duration-200", !pricing.isPaid && "opacity-50 pointer-events-none grayscale")}>
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                      <Label className="text-xs">Price (₹)</Label>
+                      <Input type="number" value={pricing.price} onChange={(e) => setPricing({ price: Number(e.target.value) })} disabled={!pricing.isPaid} className="mt-1 h-9 text-xs bg-slate-50/50" />
+                    </div>
+                    <div>
+                      <Label className="text-xs">Discount (%)</Label>
+                      <Input type="number" value={pricing.discount} onChange={(e) => setPricing({ discount: Number(e.target.value) })} disabled={!pricing.isPaid} className="mt-1 h-9 text-xs bg-slate-50/50" />
+                    </div>
                   </div>
-                  <div>
-                    <Label className="text-xs">Discount (%)</Label>
-                    <Input type="number" value={pricing.discount} onChange={(e) => setPricing({ discount: Number(e.target.value) })} disabled={!pricing.isPaid} className="mt-1 h-9 text-xs" />
+                  <Separator />
+                  <div className="text-xs space-y-1.5 mt-4">
+                    <Row label="List price" value={pricing.isPaid ? `₹${pricing.price}` : '₹0'} />
+                    <Row label="Discount" value={pricing.isPaid ? `-₹${Math.round(pricing.price * pricing.discount / 100)}` : '₹0'} />
+                    <Row label="Student pays" value={pricing.isPaid ? `₹${pricing.price - Math.round(pricing.price * pricing.discount / 100)}` : '₹0'} bold />
+                    <Row label="Platform fee (30%)" value={pricing.isPaid ? `-₹${Math.round((pricing.price - pricing.price * pricing.discount / 100) * 0.3)}` : '₹0'} muted />
+                    <Row label="Your earnings per sale" value={pricing.isPaid ? `₹${Math.round((pricing.price - pricing.price * pricing.discount / 100) * 0.7)}` : '₹0'} bold success />
                   </div>
-                </div>
-                <Separator />
-                <div className="text-xs space-y-1.5">
-                  <Row label="List price" value={`₹${pricing.price}`} />
-                  <Row label="Discount" value={`-₹${Math.round(pricing.price * pricing.discount / 100)}`} />
-                  <Row label="Student pays" value={`₹${pricing.price - Math.round(pricing.price * pricing.discount / 100)}`} bold />
-                  <Row label="Platform fee (30%)" value={`-₹${Math.round((pricing.price - pricing.price * pricing.discount / 100) * 0.3)}`} muted />
-                  <Row label="Your earnings per sale" value={`₹${Math.round((pricing.price - pricing.price * pricing.discount / 100) * 0.7)}`} bold success />
                 </div>
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Tag className="h-4 w-4" />Coupons</CardTitle></CardHeader>
+
+            <Card className={cn("transition-opacity duration-200", !pricing.isPaid && "opacity-50 pointer-events-none grayscale")}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm flex items-center justify-between">
+                  <div className="flex items-center gap-2"><Tag className="h-4 w-4" />Coupons</div>
+                  {!pricing.isPaid && <Badge variant="outline" className="text-[9px]">Disabled</Badge>}
+                </CardTitle>
+              </CardHeader>
               <CardContent className="space-y-2 text-xs">
                 <p className="text-muted-foreground">Create promo codes for your launch or retargeting campaigns.</p>
-                {coupons.length > 0 && (
-                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                {pricing.isPaid && coupons.length > 0 && (
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1 mt-3">
                     {coupons.map(c => (
                       <div key={c.id} className="flex items-center justify-between gap-2 p-2 rounded-md border bg-muted/30">
                         <div className="min-w-0 flex-1">
@@ -519,7 +740,7 @@ export default function TutorCourseBuilderPage() {
                     ))}
                   </div>
                 )}
-                <Button size="sm" variant="outline" className="w-full" onClick={() => setCouponSheetOpen(true)}>
+                <Button size="sm" variant="outline" className="w-full mt-2" onClick={() => setCouponSheetOpen(true)} disabled={!pricing.isPaid}>
                   <Plus className="h-3 w-3 mr-1" />Create coupon
                 </Button>
               </CardContent>
@@ -600,7 +821,7 @@ export default function TutorCourseBuilderPage() {
               IsActive: c.status === 'active',
               User: 'System'
             }
-            const response = await fetch('http://localhost:5238/api/Coupon/AddEdit', {
+            const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/Coupon/AddEdit`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)

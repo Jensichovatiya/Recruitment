@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import {
   PlayCircle, ChevronLeft, CheckCircle2, BookOpen,
   Award, MessageSquare, FileText, Download, Menu, X,
-  ChevronDown, ChevronUp,
+  ChevronDown, ChevronUp, Lock
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -40,6 +40,7 @@ const getDynamicCandidateId = (): string => {
 export default function CourseLearnPage() {
   const candidateId = getDynamicCandidateId()
   const { id } = useParams()
+  const navigate = useNavigate()
   const [course, setCourse] = useState<any>(null)
   const [openSidebar, setOpenSidebar] = useState(true)
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set())
@@ -50,7 +51,7 @@ export default function CourseLearnPage() {
   useEffect(() => {
     
     // Fetch course details
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}`)
+    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}${candidateId ? `?candidateId=${candidateId}` : ''}`)
       .then(res => res.json())
       .then(resData => {
         if (resData.success) {
@@ -58,7 +59,7 @@ export default function CourseLearnPage() {
           if (resData.data.curriculumData) {
             try {
               const curr = JSON.parse(resData.data.curriculumData)
-              if (curr && curr.length > 0 && curr[0].lessons.length > 0) {
+              if (curr && curr.length > 0 && curr[0].lessons?.length > 0) {
                 setCurrentLessonId(curr[0].lessons[0].id)
               }
             } catch (e) {}
@@ -169,7 +170,20 @@ export default function CourseLearnPage() {
         {/* Player */}
         <div className="p-6">
           <div className="aspect-video bg-zinc-900 rounded-xl flex items-center justify-center text-white relative group overflow-hidden">
-            {currentLesson?.url ? (
+            {currentLesson && !course?.enrolled && course?.isPaid && !currentLesson.isFreePreview ? (
+              <div className="text-center">
+                <Lock className="h-16 w-16 opacity-50 mx-auto mb-4" />
+                <h3 className="text-lg font-bold">This lesson is locked</h3>
+                <p className="text-sm text-muted-foreground mt-2 mb-4">Enroll in the course to access this content.</p>
+                <Button onClick={() => navigate(`/candidate/courses/${course.id}`)}>View Course</Button>
+              </div>
+            ) : currentLesson?.type === 'READING' || currentLesson?.type === 'reading' ? (
+              <div className="text-center">
+                <FileText className="h-16 w-16 opacity-50 mx-auto mb-4" />
+                <h3 className="text-lg font-bold">Reading Lesson</h3>
+                <p className="text-sm text-muted-foreground mt-2">Check the overview section below to read.</p>
+              </div>
+            ) : currentLesson?.url ? (
               <video src={currentLesson.url} controls onEnded={handleMarkComplete} className="w-full h-full" />
             ) : (
               <div className="text-center">
@@ -205,7 +219,7 @@ export default function CourseLearnPage() {
             </TabsList>
             <TabsContent value="overview" className="mt-3">
               <Card><CardContent className="p-5 text-xs leading-relaxed text-muted-foreground">
-                In this lesson you'll learn how to pass data from parent to child components using props, including how to use the spread operator and TypeScript prop typing.
+                {currentLesson?.content ? <div dangerouslySetInnerHTML={{__html: currentLesson.content}} /> : "In this lesson you'll learn..."}
               </CardContent></Card>
             </TabsContent>
             <TabsContent value="resources" className="mt-3">
@@ -254,13 +268,13 @@ export default function CourseLearnPage() {
                       >
                         <div>
                           <p className="text-xs font-semibold">{sec.title}</p>
-                          <p className="text-[10px] text-muted-foreground">{done}/{sec.lessons.length}</p>
+                          <p className="text-[10px] text-muted-foreground">{done}/{sec.lessons?.length || 0}</p>
                         </div>
                         {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
                       </button>
                       {!collapsed && (
                         <ul className="ml-2 mt-0.5 space-y-0.5">
-                          {sec.lessons.map((l: any) => {
+                          {(sec.lessons || []).map((l: any) => {
                             const isCompleted = completedLessonIds.has(l.id)
                             return (
                               <li key={l.id} className={cn(

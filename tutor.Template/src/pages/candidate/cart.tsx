@@ -28,7 +28,7 @@ export default function CartPage() {
 
   const fetchCartData = (code?: string) => {
     if (!candidateId) return
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCartSummary/${candidateId}${code ? `?couponCode=${code}` : ''}`)
+    fetch(`/api/Course/GetCartSummary/${candidateId}${code ? `?couponCode=${code}` : ''}`)
       .then(res => res.json())
       .then(resData => {
         if (resData.success) {
@@ -51,7 +51,7 @@ export default function CartPage() {
 
   const removeItem = (id: string) => {
     if (!candidateId) return
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/RemoveFromCart?candidateId=${candidateId}&courseId=${id}`, {
+    fetch(`/api/Course/RemoveFromCart?candidateId=${candidateId}&courseId=${id}`, {
       method: 'DELETE'
     })
       .then(res => res.json())
