@@ -1,0 +1,3 @@
+-- This file is no longer needed because we went with Option B (separate Offer table).
+-- The candidate stored procedure (USP_AddEditCandidate) remains unmodified.
+-- Please use 03_CreateOfferProcedures.sql instead.

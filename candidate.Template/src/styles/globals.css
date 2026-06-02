@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+
+    --radius: 0.5rem;
+
+    --chart-1: 221.2 83.2% 53.3%;
+    --chart-2: 212 95% 68%;
+    --chart-3: 216 92% 60%;
+    --chart-4: 210 98% 78%;
+    --chart-5: 212 97% 87%;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 220 60% 7%;
+    --foreground: 210 40% 98%;
+
+    --card: 220 55% 9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 220 55% 9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 195 100% 50%;
+    --primary-foreground: 220 60% 7%;
+
+    --secondary: 220 50% 14%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 220 50% 14%;
+    --muted-foreground: 215 20% 60%;
+
+    --accent: 220 50% 14%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 220 45% 16%;
+    --input: 220 45% 16%;
+    --ring: 195 100% 50%;
+
+    --chart-1: 195 100% 50%;
+    --chart-2: 210 95% 60%;
+    --chart-3: 180 70% 45%;
+    --chart-4: 230 80% 65%;
+    --chart-5: 200 90% 70%;
+
+    --sidebar-background: 220 58% 10%;
+    --sidebar-foreground: 210 30% 88%;
+    --sidebar-primary: 195 100% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 50% 15%;
+    --sidebar-accent-foreground: 210 30% 95%;
+    --sidebar-border: 220 45% 16%;
+    --sidebar-ring: 195 100% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  /* Modern premium scrollbar styling */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.2);
+    border-radius: 9999px;
+    transition: background 0.2s ease-in-out;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.45);
+  }
+
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.15);
+  }
+  .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.4);
+  }
+}
+
+/* Rich Text Editor Content Styling */
+.rich-editor-content b,
+.rich-editor-content strong {
+  font-weight: bold !important;
+}
+
+.rich-editor-content i,
+.rich-editor-content em {
+  font-style: italic !important;
+}
+
+.rich-editor-content u {
+  text-decoration: underline !important;
+}
+
+.rich-editor-content s,
+.rich-editor-content strike,
+.rich-editor-content del {
+  text-decoration: line-through !important;
+}
+
+.rich-editor-content h2 {
+  font-size: 1.5rem !important;
+  font-weight: bold !important;
+  margin-top: 0.5rem !important;
+  margin-bottom: 0.5rem !important;
+}
+
+.rich-editor-content h3 {
+  font-size: 1.25rem !important;
+  font-weight: 600 !important;
+  margin-top: 0.25rem !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.rich-editor-content blockquote {
+  border-left: 3px solid rgba(59, 130, 246, 0.4) !important;
+  padding-left: 0.75rem !important;
+  font-style: italic !important;
+  color: #64748b !important;
+}
+
+.rich-editor-content pre {
+  background-color: #f1f5f9 !important;
+  border-radius: 0.375rem !important;
+  padding: 0.5rem 0.75rem !important;
+  font-family: monospace !important;
+  font-size: 0.75rem !important;
+}
+
+.rich-editor-content code {
+  background-color: #f1f5f9 !important;
+  border-radius: 0.25rem !important;
+  padding: 0.125rem 0.25rem !important;
+  font-family: monospace !important;
+  font-size: 0.75rem !important;
+}
+
+.rich-editor-content ul {
+  list-style-type: disc !important;
+  padding-left: 1.25rem !important;
+}
+
+.rich-editor-content ol {
+  list-style-type: decimal !important;
+  padding-left: 1.25rem !important;
+}
+
