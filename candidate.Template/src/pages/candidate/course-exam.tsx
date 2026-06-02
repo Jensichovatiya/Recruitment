@@ -42,6 +42,14 @@ export default function CourseExamPage() {
   const candidateId = getDynamicCandidateId()
   const [course, setCourse] = useState<any>(null)
 
+  const [started, setStarted] = useState(false)
+  const [current, setCurrent] = useState(0)
+  const [answers, setAnswers] = useState<Record<string, number>>({})
+  const [timeLeft, setTimeLeft] = useState(30 * 60)
+  const [submitted, setSubmitted] = useState(false)
+  const [certId, setCertId] = useState<string | null>(null)
+  const [issuing, setIssuing] = useState(false)
+
   useEffect(() => {
     fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}`)
       .then(res => res.json())
@@ -52,22 +60,6 @@ export default function CourseExamPage() {
       })
       .catch(err => console.error("Error fetching course:", err))
   }, [id])
-
-  if (!course) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-sm text-muted-foreground">Loading exam...</p>
-      </div>
-    )
-  }
-
-  const [started, setStarted] = useState(false)
-  const [current, setCurrent] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, number>>({})
-  const [timeLeft, setTimeLeft] = useState(30 * 60)
-  const [submitted, setSubmitted] = useState(false)
-  const [certId, setCertId] = useState<string | null>(null)
-  const [issuing, setIssuing] = useState(false)
 
   useEffect(() => {
     if (!started || submitted) return
@@ -82,18 +74,26 @@ export default function CourseExamPage() {
   const examInfo = useMemo(() => {
     if (!course || !course.examData) return null
     try {
-      return JSON.parse(course.examData)
+      const parsed = JSON.parse(course.examData)
+      return {
+        ...parsed,
+        questions: parsed.finalExamQuestions || parsed.questions || [],
+        passMark: parsed.passMark || 70
+      }
     } catch(e) { return null }
   }, [course])
 
-  const score = examInfo ? examInfo.questions.reduce((s: number, q: any) => s + (answers[q.id] === q.correct ? 1 : 0), 0) : 0
-  const percent = examInfo ? Math.round((score / examInfo.questions.length) * 100) : 0
+  const score = (examInfo && examInfo.questions) ? examInfo.questions.reduce((s: number, q: any) => {
+    const correctAns = Array.isArray(q.correctOptions) ? q.correctOptions[0] : q.correct;
+    return s + (answers[q.id] === correctAns ? 1 : 0)
+  }, 0) : 0
+  const percent = (examInfo && examInfo.questions) ? Math.round((score / examInfo.questions.length) * 100) : 0
   const passed = examInfo ? percent >= examInfo.passMark : false
 
   useEffect(() => {
-    if (submitted && passed && !certId && !issuing) {
+    if (submitted && passed && !certId && !issuing && course) {
       setIssuing(true)
-      const newCertId = `CRT-${course.id.toUpperCase()}-${(Date.now() % 10000).toString().padStart(4, '0')}`
+      const newCertId = `CRT-${course.id.toString().toUpperCase()}-${(Date.now() % 10000).toString().padStart(4, '0')}`
       setCertId(newCertId)
       
       fetch(`${import.meta.env.VITE_TUTOR_API_URL}/api/Certificates/Issue`, {
@@ -122,12 +122,20 @@ export default function CourseExamPage() {
         setIssuing(false)
       })
     }
-  }, [submitted, passed, certId, issuing, course, percent])
+  }, [submitted, passed, certId, issuing, course, percent, candidateId])
 
-  if (!examInfo || !examInfo.questions) {
+  if (!course) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-sm text-muted-foreground">Exam content unavailable.</p>
+        <p className="text-sm text-muted-foreground">Loading exam...</p>
+      </div>
+    )
+  }
+
+  if (!examInfo || !Array.isArray(examInfo.questions) || examInfo.questions.length === 0) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-sm text-muted-foreground">Exam content unavailable or no questions found.</p>
       </div>
     )
   }

@@ -7,7 +7,7 @@ namespace candidate.API.Interface
 {
     public interface ICourseService
     {
-        Task<ApiResponseModel<CandidateCourseDto>> GetCourseById(string id);
+        Task<ApiResponseModel<CandidateCourseDto>> GetCourseById(string id, int? candidateId = null);
         Task<ApiResponseModel<List<CandidateCourseDto>>> GetActiveCourses();
         Task<ApiResponseModel<bool>> AddToCart(int candidateId, int courseId);
         Task<ApiResponseModel<bool>> RemoveFromCart(int candidateId, int courseId);

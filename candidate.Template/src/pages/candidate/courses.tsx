@@ -17,11 +17,13 @@ export interface Course {
   id: string; title: string; tutor: string; tutorAvatar?: string;
   category: string; level: 'Beginner' | 'Intermediate' | 'Advanced';
   rating: number; students: number; lessons: number; hours: number;
-  price: number; thumbColor: string; cover?: string; tags: string[];
+  price: number; isPaid?: boolean; thumbColor: string; cover?: string; tags: string[];
   enrolled?: boolean; progress?: number; certificateAvailable?: boolean;
   curriculumData?: string;
+  language?: string;
   description?: string;
   shortDescription?: string;
+  coverImage?: string;
   whatYoullLearn?: string[];
   requirements?: string[];
   tutorBio?: string;
@@ -63,7 +65,7 @@ export default function CandidateCoursesPage() {
     if (cat !== 'all' && c.category !== cat) return false
     if (level !== 'all' && c.level !== level) return false
     if (tab === 'enrolled' && !c.enrolled) return false
-    if (tab === 'free' && c.price !== 0) return false
+    if (tab === 'free' && c.isPaid) return false
     return true
   }), [search, cat, level, tab, courses])
 
@@ -107,14 +109,24 @@ export default function CandidateCoursesPage() {
           <Card key={c.id} className="overflow-hidden hover:border-primary/40 transition-colors group">
             <Link to={`/candidate/courses/${c.id}`}>
               <div
-                className="aspect-video relative flex items-center justify-center"
-                style={{ background: `linear-gradient(135deg, ${c.thumbColor || '#3b82f6'}, ${(c.thumbColor || '#3b82f6')}aa)` }}
+                className="aspect-video relative flex items-center justify-center overflow-hidden bg-muted"
+                style={{ background: !c.coverImage ? `linear-gradient(135deg, ${c.thumbColor || '#3b82f6'}, ${(c.thumbColor || '#3b82f6')}aa)` : 'none' }}
               >
-                <PlayCircle className="h-12 w-12 text-white/90 group-hover:scale-110 transition-transform" />
-                {c.certificateAvailable && (
-                  <Badge className="absolute top-2 right-2 bg-white/95 text-zinc-900 text-[9px] hover:bg-white"><Award className="h-2.5 w-2.5 mr-1" />Certificate</Badge>
+                {c.coverImage ? (
+                  <img 
+                    src={c.coverImage.startsWith('http') ? c.coverImage : `${import.meta.env.VITE_TUTOR_API_URL}${c.coverImage}`} 
+                    alt={c.title}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-105"
+                  />
+                ) : (
+                  <PlayCircle className="h-12 w-12 text-white/90 group-hover:scale-110 transition-transform" />
                 )}
-                {c.price === 0 && <Badge className="absolute top-2 left-2 bg-green-500 text-[9px] hover:bg-green-500">FREE</Badge>}
+                {c.coverImage && <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />}
+                {c.coverImage && <PlayCircle className="h-12 w-12 text-white/90 absolute group-hover:scale-110 transition-transform z-10" />}
+                {c.certificateAvailable && (
+                  <Badge className="absolute top-2 right-2 bg-white/95 text-zinc-900 text-[9px] hover:bg-white z-10"><Award className="h-2.5 w-2.5 mr-1" />Certificate</Badge>
+                )}
+                {(!c.isPaid || !c.price || c.price == 0) && <Badge className="absolute top-2 left-2 bg-green-500 text-[9px] hover:bg-green-500 z-10">FREE</Badge>}
               </div>
             </Link>
             <CardContent className="p-3 space-y-2">
@@ -140,7 +152,11 @@ export default function CandidateCoursesPage() {
                 </div>
               ) : (
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-sm font-bold">{c.price === 0 ? 'Free' : `₹${c.price}`}</span>
+                  <span className="text-sm font-bold">
+                    {(!c.isPaid || !c.price || c.price == 0) 
+                      ? "Free" 
+                      : `₹${Number(c.price).toLocaleString('en-IN')}`}
+                  </span>
                   <Button size="sm" className="h-7 text-xs" asChild>
                     <Link to={`/candidate/courses/${c.id}`}>View</Link>
                   </Button>

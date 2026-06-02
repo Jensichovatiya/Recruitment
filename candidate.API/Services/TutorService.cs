@@ -44,6 +44,11 @@ namespace candidate.API.Services
 
                 var profileRow = ds.Tables[1].Rows[0];
                 var profile = DataRowToObject.CreateItemFromRow<PublicTutorProfileDto>(profileRow);
+                
+                if (profileRow.Table.Columns.Contains("Expertise") && profileRow["Expertise"] != DBNull.Value)
+                {
+                    profile.Expertise = profileRow["Expertise"].ToString();
+                }
 
                 string spokenLanguages = profileRow["SpokenLanguages"]?.ToString() ?? "";
                 profile.Languages = string.IsNullOrWhiteSpace(spokenLanguages) 
@@ -54,14 +59,22 @@ namespace candidate.API.Services
                 var badgesList = new System.Collections.Generic.List<string>();
                 bool expertVerified = false;
                 bool identityVerified = false;
+                bool emailVerified = false;
+                bool phoneVerified = false;
                 
                 if (profileRow.Table.Columns.Contains("ExpertVerified") && profileRow["ExpertVerified"] != DBNull.Value) 
                     expertVerified = Convert.ToBoolean(profileRow["ExpertVerified"]);
                 if (profileRow.Table.Columns.Contains("IdentityVerified") && profileRow["IdentityVerified"] != DBNull.Value) 
                     identityVerified = Convert.ToBoolean(profileRow["IdentityVerified"]);
+                if (profileRow.Table.Columns.Contains("EmailVerified") && profileRow["EmailVerified"] != DBNull.Value) 
+                    emailVerified = Convert.ToBoolean(profileRow["EmailVerified"]);
+                if (profileRow.Table.Columns.Contains("PhoneVerified") && profileRow["PhoneVerified"] != DBNull.Value) 
+                    phoneVerified = Convert.ToBoolean(profileRow["PhoneVerified"]);
 
                 if (expertVerified) badgesList.Add("Expert reviewer");
                 if (identityVerified) badgesList.Add("Identity verified");
+                if (emailVerified) badgesList.Add("Email verified");
+                if (phoneVerified) badgesList.Add("Phone verified");
 
                 profile.Badges = badgesList.ToArray();
                 

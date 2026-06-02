@@ -14,6 +14,7 @@ import { Separator } from '@/components/ui/separator'
 import { COURSES } from '@/pages/candidate/courses'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { API_BASE_URL } from '@/lib/config'
 
 const QUESTIONS = [
   { id: 'q1', text: 'Which hook lets you persist state across renders?', options: ['useEffect', 'useState', 'useRef', 'useCallback'], correct: 1 },
@@ -28,13 +29,30 @@ const PASS_MARK = 70
 export default function CourseExamPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const course = COURSES.find(c => c.id === id) || COURSES[0]
+  
+  const [course, setCourse] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
 
   const [started, setStarted] = useState(false)
   const [current, setCurrent] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number>>({})
   const [timeLeft, setTimeLeft] = useState(30 * 60)
   const [submitted, setSubmitted] = useState(false)
+
+  useEffect(() => {
+    if (!id) return
+    fetch(`${API_BASE_URL}/api/Course/GetCourseById/${id}`)
+      .then(res => res.json())
+      .then(res => {
+        if (res.success && res.data) {
+          setCourse(res.data)
+        } else {
+          toast.error("Course not found")
+        }
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false))
+  }, [id])
 
   useEffect(() => {
     if (!started || submitted) return
@@ -49,7 +67,15 @@ export default function CourseExamPage() {
   const score = QUESTIONS.reduce((s, q) => s + (answers[q.id] === q.correct ? 1 : 0), 0)
   const percent = Math.round((score / QUESTIONS.length) * 100)
   const passed = percent >= PASS_MARK
-  const certId = `CRT-${course.id.toUpperCase()}-${(Date.now() % 10000).toString().padStart(4, '0')}`
+  const certId = course ? `CRT-${course.id.toString().toUpperCase()}-${(Date.now() % 10000).toString().padStart(4, '0')}` : ''
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center p-6 bg-background"><p className="text-muted-foreground">Loading exam details...</p></div>
+  }
+
+  if (!course) {
+    return <div className="min-h-screen flex items-center justify-center p-6 bg-background"><p className="text-muted-foreground">Course not found</p></div>
+  }
 
   if (!started) {
     return (

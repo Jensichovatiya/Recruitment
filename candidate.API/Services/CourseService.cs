@@ -12,10 +12,12 @@ namespace candidate.API.Services
     public class CourseService : ICourseService
     {
         private readonly GeneralFunctions _gf;
+        private readonly ITutorIntegrationService _tutorIntegrationService;
 
-        public CourseService(GeneralFunctions gf)
+        public CourseService(GeneralFunctions gf, ITutorIntegrationService tutorIntegrationService)
         {
             _gf = gf;
+            _tutorIntegrationService = tutorIntegrationService;
         }
 
         public async Task<ApiResponseModel<List<CandidateCourseDto>>> GetActiveCourses()
@@ -45,44 +47,43 @@ namespace candidate.API.Services
             }
         }
 
-        public async Task<ApiResponseModel<CandidateCourseDto>> GetCourseById(string id)
+        public async Task<ApiResponseModel<CandidateCourseDto>> GetCourseById(string id, int? candidateId = null)
         {
             try
             {
-                string query = $"EXEC USP_Course_GetById @Id=N'{id.Replace("'", "''")}'";
-                DataSet ds = await _gf.GetDataSetFromQueryAsync(query);
-
-                if (ds == null || ds.Tables.Count == 0 || ds.Tables[0].Rows.Count == 0)
-                    return new ApiResponseModel<CandidateCourseDto> { Success = false, Message = "No response from database", StatusCode = 500 };
-
-                var row = ds.Tables[0].Rows[0];
-                int statusCode = Convert.ToInt32(row["ResultStatus"]);
-                string message = row["ResultMessage"]?.ToString() ?? "";
-
-                CandidateCourseDto? mappedDetail = null;
-                if (statusCode == 200 && ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
+                var integrationResult = await _tutorIntegrationService.GetCourseFromTutorApiAsync(id);
+                if (!integrationResult.Success || integrationResult.Data == null)
                 {
-                    mappedDetail = DataRowToObject.CreateItemFromRow<CandidateCourseDto>(ds.Tables[1].Rows[0]);
-                    
-                    if (ds.Tables.Count > 2)
-                        mappedDetail.WhatYoullLearn = ds.Tables[2].AsEnumerable().Select(r => r["Skill"]?.ToString() ?? "").ToArray();
-                    
-                    if (ds.Tables.Count > 3)
-                        mappedDetail.Requirements = ds.Tables[3].AsEnumerable().Select(r => r["Requirement"]?.ToString() ?? "").ToArray();
-                    
-                    if (ds.Tables.Count > 4)
-                        mappedDetail.Reviews = DataRowToObject.CreateListFromTable<ReviewDto>(ds.Tables[4]);
-                    
-                    if (ds.Tables.Count > 5)
-                        mappedDetail.QA = DataRowToObject.CreateListFromTable<QaDto>(ds.Tables[5]);
+                    return integrationResult;
+                }
+
+                var courseDto = integrationResult.Data;
+
+                if (candidateId.HasValue)
+                {
+                    var parameters = new Dictionary<string, object>
+                    {
+                        { "CandidateId", candidateId.Value },
+                        { "CourseId", id }
+                    };
+
+                    try
+                    {
+                        DataSet ds = await _gf.GetDataSetFromParamsAsync("USP_Course_CheckEnrollment", parameters);
+                        if (ds != null && ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+                        {
+                            courseDto.Enrolled = Convert.ToInt32(ds.Tables[0].Rows[0]["Enrolled"]) == 1;
+                        }
+                    }
+                    catch { }
                 }
 
                 return new ApiResponseModel<CandidateCourseDto>
                 {
-                    Success = statusCode == 200,
-                    Message = message,
-                    StatusCode = statusCode,
-                    Data = mappedDetail
+                    Success = true,
+                    Message = "Success",
+                    StatusCode = 200,
+                    Data = courseDto
                 };
             }
             catch (Exception ex)
@@ -193,6 +194,7 @@ namespace candidate.API.Services
                 return new ApiResponseModel<List<CandidateCourseDto>> { Success = false, Message = "Error fetching cart items", Errors = new List<string> { ex.Message }, StatusCode = 500 };
             }
         }
+
         public async Task<ApiResponseModel<object>> GetCartSummary(int candidateId, string? couponCode)
         {
             try

@@ -4,25 +4,30 @@ namespace candidate.API.Models
     {
         public string Id { get; set; } = "";
         public string Title { get; set; } = "";
-        public string Tutor { get; set; } = "Aman Sharma"; // Default or joined from Tutor table
+        public string Tutor { get; set; } = "";
         public string Category { get; set; } = "";
-        public string Level { get; set; } = "Beginner"; // Beginner, Intermediate, Advanced
-        public double Rating { get; set; } = 4.5;
-        public int Students { get; set; } = 1200;
-        public int Lessons { get; set; } = 50;
-        public int Hours { get; set; } = 20;
-        public decimal Price { get; set; }
+        public string Level { get; set; } = "Beginner";
+        public double Rating { get; set; } = 0.0;
+        public int Students { get; set; } = 0;
+        public int Lessons { get; set; } = 0;
+        public int Hours { get; set; } = 0;
+        public decimal? Price { get; set; }
+        public bool IsPaid { get; set; } = false;
         public string ThumbColor { get; set; } = "#3b82f6";
-        public string[] Tags { get; set; } = new string[] { "Web Dev" };
+        public string[] Tags { get; set; } = new string[0];
+        public string? Language { get; set; }
+        public string? CouponCode { get; set; }
         public bool Enrolled { get; set; } = false;
         public int Progress { get; set; } = 0;
-        public bool CertificateAvailable { get; set; } = true;
+        public bool CertificateAvailable { get; set; } = false;
         public string? CurriculumData { get; set; }
         public string? ExamData { get; set; }
         public string? Description { get; set; }
+        public string? CoverImage { get; set; }
         public string[] WhatYoullLearn { get; set; } = new string[0];
         public string[] Requirements { get; set; } = new string[0];
         public string? TutorBio { get; set; }
+        public string? TutorProfileImage { get; set; }
         public string? ShortDescription { get; set; }
         public string? SampleVideoUrl { get; set; }
         public string? CourseOutline { get; set; }

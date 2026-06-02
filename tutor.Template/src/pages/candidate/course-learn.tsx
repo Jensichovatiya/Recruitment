@@ -12,8 +12,9 @@ import { Separator } from '@/components/ui/separator'
 import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { COURSES } from '@/pages/candidate/courses'
 import { cn } from '@/lib/utils'
+import { API_BASE_URL } from '@/lib/config'
+import { useEffect } from 'react'
 
 interface Lesson { id: string; title: string; duration: string; type: 'video'|'reading'|'quiz'; completed?: boolean; current?: boolean }
 interface Section { id: string; title: string; lessons: Lesson[] }
@@ -43,9 +44,25 @@ const CURRICULUM: Section[] = [
 
 export default function CourseLearnPage() {
   const { id } = useParams()
-  const course = COURSES.find(c => c.id === id) || COURSES[0]
+  
+  const [course, setCourse] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  
   const [openSidebar, setOpenSidebar] = useState(true)
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    if (!id) return
+    fetch(`${API_BASE_URL}/api/Course/GetCourseById/${id}`)
+      .then(res => res.json())
+      .then(res => {
+        if (res.success && res.data) {
+          setCourse(res.data)
+        }
+      })
+      .catch(err => console.error(err))
+      .finally(() => setLoading(false))
+  }, [id])
 
   const allLessons = CURRICULUM.flatMap(s => s.lessons)
   const completed = allLessons.filter(l => l.completed).length
@@ -56,6 +73,14 @@ export default function CourseLearnPage() {
     const next = new Set(collapsedSections)
     next.has(id) ? next.delete(id) : next.add(id)
     setCollapsedSections(next)
+  }
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-muted-foreground">Loading course...</p></div>
+  }
+
+  if (!course) {
+    return <div className="min-h-screen flex items-center justify-center bg-background"><p className="text-muted-foreground">Course not found</p></div>
   }
 
   return (

@@ -66,7 +66,7 @@ export default function CourseDetailPage() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}`)
+    fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetCourseById/${id}?candidateId=${candidateId}`)
       .then(res => res.json())
       .then(resData => {
         if (resData.success && resData.data) {
@@ -192,7 +192,7 @@ export default function CourseDetailPage() {
               <Card>
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-3">
-                    <p className="text-sm font-semibold">{curriculum.length} sections · {curriculum.reduce((s: any, c: any) => s + c.lessons.length, 0)} lessons · {course.hours}h total</p>
+                    <p className="text-sm font-semibold">{curriculum.length} sections · {curriculum.reduce((s: any, c: any) => s + (c.lessons?.length || 0), 0)} lessons · {course.hours}h total</p>
                   </div>
                   <Accordion type="multiple" defaultValue={['s0']}>
                     {curriculum.map((sec: any, i: number) => (
@@ -200,12 +200,12 @@ export default function CourseDetailPage() {
                         <AccordionTrigger className="text-xs hover:no-underline">
                           <div className="flex items-center justify-between w-full pr-3">
                             <span>{sec.title}</span>
-                            <span className="text-[10px] text-muted-foreground">{sec.lessons.length} lessons</span>
+                            <span className="text-[10px] text-muted-foreground">{sec.lessons?.length || 0} lessons</span>
                           </div>
                         </AccordionTrigger>
                         <AccordionContent>
                           <ul className="space-y-1.5">
-                            {sec.lessons.map((l: any, j: number) => (
+                            {(sec.lessons || []).map((l: any, j: number) => (
                               <li key={j} className="flex items-center justify-between text-xs px-3 py-2 rounded hover:bg-accent">
                                 <div className="flex items-center gap-2">
                                   {enrolled || l.preview ? <PlayCircle className="h-3.5 w-3.5 text-primary" /> : <Lock className="h-3.5 w-3.5 text-muted-foreground" />}

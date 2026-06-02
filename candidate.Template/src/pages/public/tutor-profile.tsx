@@ -109,7 +109,7 @@ export default function PublicTutorProfilePage() {
             students: backendData.courses ? backendData.courses.reduce((acc: number, c: any) => acc + (c.students || 0), 0) : 0,
             courses: backendData.courses ? backendData.courses.length : 0,
             reviews: reviewsList.length,
-            topTags: [],
+            topTags: backendData.expertise ? backendData.expertise.split(',').map((s: string) => s.trim()).filter(Boolean) : [],
             experienceYears: backendData.experienceYears,
             pricePerHour: 1500, // Still hardcoded for now, unless API provides it
             social: {
@@ -344,11 +344,16 @@ export default function PublicTutorProfilePage() {
                       );
                     }
 
-                    // If it's a valid http URL, use it directly. Otherwise (like a filename from fake upload), use a dummy video
-                    const videoSrc = url.startsWith('http') ? url : 'https://www.w3schools.com/html/mov_bbb.mp4';
+                    const videoSrc = url.startsWith('http') || url.startsWith('data:') 
+                      ? url 
+                      : `${import.meta.env.VITE_TUTOR_API_URL}${url.startsWith('/') ? '' : '/'}${url}`;
                     
                     return (
-                      <video controls className="w-full aspect-video rounded-xl object-cover bg-black" src={videoSrc} />
+                      <video 
+                        controls 
+                        className="w-full aspect-video rounded-xl object-cover bg-black" 
+                        src={videoSrc} 
+                      />
                     );
                   })()}
                 </CardContent>

@@ -24,9 +24,9 @@ namespace candidate.API.Controllers
         }
 
         [HttpGet("GetCourseById/{id}")]
-        public async Task<IActionResult> GetCourseByIdAsync(string id)
+        public async Task<IActionResult> GetCourseByIdAsync(string id, [FromQuery] int? candidateId)
         {
-            var result = await _courseService.GetCourseById(id);
+            var result = await _courseService.GetCourseById(id, candidateId);
             return result.Success ? Ok(result) : BadRequest(result);
         }
         [HttpPost("AddToCart")]

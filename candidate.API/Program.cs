@@ -28,12 +28,14 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 builder.Services.AddScoped<GeneralFunctions>();
+builder.Services.AddScoped<ITutorIntegrationService, TutorIntegrationService>();
 builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<ICandidateService, CandidateService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IPaymentGatewayService, PaymentGatewayService>();
 builder.Services.AddScoped<ITutorService, TutorService>();
+builder.Services.AddScoped<IQuestionService, QuestionService>();
 
 // JWT Authentication Setup
 var jwtSection = builder.Configuration.GetSection("Jwt");

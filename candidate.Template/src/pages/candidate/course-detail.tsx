@@ -4,7 +4,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom'
 import {
   PlayCircle, Star, Users, Clock, Award, CheckCircle2,
   Globe, BarChart3, BookOpen, Heart, Share2, Lock,
-  Tag, ShoppingCart,
+  Tag, ShoppingCart, FileText
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -19,10 +19,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { CandidatePortalLayout } from '@/components/layout/candidate-portal-layout'
 import type { Course } from '@/pages/candidate/courses'
 import { toast } from 'sonner'
+import { CourseQA } from '@/components/candidate/course-qa'
 
 interface DetailedCourse extends Course {
   curriculumData?: string;
   courseOutline?: string;
+  sections?: any[];
   description?: string;
   shortDescription?: string;
   sampleVideoUrl?: string;
@@ -38,7 +40,46 @@ interface DetailedCourse extends Course {
   enrolled?: boolean;
   progress?: number;
   certificateAvailable?: boolean;
+  coverImage?: string;
+  isPaid?: boolean;
+  tutorProfileImage?: string;
+  hasCoupon?: boolean;
+  couponCode?: string;
 }
+
+const parseDurationToMinutes = (durationStr: string): number => {
+  if (!durationStr) return 0;
+  const str = durationStr.toString().toLowerCase().trim();
+  let totalMinutes = 0;
+  
+  if (str.includes(':')) {
+    const parts = str.split(':');
+    if (parts.length === 2) {
+      totalMinutes = parseInt(parts[0]) + (parseInt(parts[1]) / 60);
+    } else if (parts.length === 3) {
+      totalMinutes = (parseInt(parts[0]) * 60) + parseInt(parts[1]) + (parseInt(parts[2]) / 60);
+    }
+  } else {
+    const hoursMatch = str.match(/(\d+)\s*h/);
+    const minsMatch = str.match(/(\d+)\s*m/);
+    if (hoursMatch) totalMinutes += parseInt(hoursMatch[1]) * 60;
+    if (minsMatch) totalMinutes += parseInt(minsMatch[1]);
+    if (!hoursMatch && !minsMatch) {
+      const val = parseInt(str);
+      if (!isNaN(val)) totalMinutes = val;
+    }
+  }
+  return totalMinutes;
+};
+
+const formatDuration = (totalMinutes: number): string => {
+  if (!totalMinutes) return '0h';
+  const h = Math.floor(totalMinutes / 60);
+  const m = Math.round(totalMinutes % 60);
+  if (h > 0 && m > 0) return `${h}h ${m}m`;
+  if (h > 0) return `${h}h`;
+  return `${m}m`;
+};
 
 
 
@@ -72,6 +113,7 @@ export default function CourseDetailPage() {
   const [course, setCourse] = useState<DetailedCourse | null>(null)
   const [enrolled, setEnrolled] = useState(false)
   const [wishlist, setWishlist] = useState(false)
+  const [tutorCoursesCount, setTutorCoursesCount] = useState<number>(0)
   const navigate = useNavigate()
 
   // Review states
@@ -94,7 +136,35 @@ export default function CourseDetailPage() {
       .catch(err => console.error("Error fetching course detail:", err))
   }, [id])
 
+  useEffect(() => {
+    if (course?.tutor) {
+      fetch(`${import.meta.env.VITE_CANDIDATE_API_URL}/api/Course/GetActiveCourses`)
+        .then(res => res.json())
+        .then(resData => {
+          if (resData.success && resData.data) {
+            const count = resData.data.filter((c: any) => c.tutor === course.tutor).length
+            setTutorCoursesCount(count > 0 ? count : 1) // At least 1 (the current course)
+          }
+        })
+        .catch(err => console.error("Error fetching tutor courses:", err))
+    }
+  }, [course?.tutor])
+
+
   const curriculum = useMemo(() => {
+    if (course?.sections && Array.isArray(course.sections) && course.sections.length > 0) {
+      return course.sections;
+    }
+    
+    if (course?.curriculumData) {
+      try {
+        const parsed = JSON.parse(course.curriculumData);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {
+        console.error("Error parsing curriculum data:", e)
+      }
+    }
+
     // If we have courseOutline string format (e.g. "Intro\n* JSX basics\n* Components\nState\n* useState...")
     if (course?.courseOutline) {
       try {
@@ -108,7 +178,7 @@ export default function CourseDetailPage() {
               currentSection = { title: 'General', lessons: [] }
               sections.push(currentSection)
             }
-            currentSection.lessons.push({ title: line.replace(/^[\*\-\s]+/, ''), duration: '10:00', preview: false })
+            currentSection.lessons.push({ title: line.replace(/^[\*\-\s]+/, ''), duration: '10:00', type: 'video', preview: false })
           } else {
             currentSection = { title: line, lessons: [] }
             sections.push(currentSection)
@@ -120,15 +190,46 @@ export default function CourseDetailPage() {
       }
     }
 
-    if (course?.curriculumData) {
-      try {
-        return JSON.parse(course.curriculumData)
-      } catch (e) {
-        console.error("Error parsing curriculum data:", e)
-      }
-    }
     return []
-  }, [course?.curriculumData, course?.courseOutline])
+  }, [course?.sections, course?.curriculumData, course?.courseOutline])
+
+  const reviewStats = useMemo(() => {
+    if (!course?.reviews || course.reviews.length === 0) {
+      return { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    }
+    const total = course.reviews.length;
+    const counts: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    course.reviews.forEach((r: any) => {
+      const rating = Math.round(r.rating || 0);
+      if (counts[rating] !== undefined) counts[rating]++;
+    });
+    
+    return {
+      5: Math.round((counts[5] / total) * 100),
+      4: Math.round((counts[4] / total) * 100),
+      3: Math.round((counts[3] / total) * 100),
+      2: Math.round((counts[2] / total) * 100),
+      1: Math.round((counts[1] / total) * 100),
+    };
+  }, [course?.reviews]);
+
+  const averageRating = useMemo(() => {
+    if (!course?.reviews || course.reviews.length === 0) return 0;
+    const sum = course.reviews.reduce((acc: number, r: any) => acc + (r.rating || 0), 0);
+    return Number((sum / course.reviews.length).toFixed(1));
+  }, [course?.reviews]);
+
+  const totalLessonsCount = useMemo(() => curriculum.reduce((s: any, c: any) => s + (c.lessons?.length || 0), 0), [curriculum]);
+  
+  const totalDurationMinutes = useMemo(() => {
+    let total = 0;
+    curriculum.forEach((sec: any) => {
+      (sec.lessons || []).forEach((l: any) => {
+        total += parseDurationToMinutes(l.duration || l.d);
+      });
+    });
+    return total;
+  }, [curriculum]);
 
   const handleAddToCart = () => {
     if (!course) return
@@ -237,23 +338,31 @@ export default function CourseDetailPage() {
                 controls 
                 className="w-full h-full object-cover" 
                 controlsList="nodownload"
-                poster={`https://via.placeholder.com/800x450/${course.thumbColor?.replace('#', '') || '3b82f6'}/ffffff?text=Course+Preview`}
+                poster={course.coverImage ? (course.coverImage.startsWith('http') ? course.coverImage : `${import.meta.env.VITE_TUTOR_API_URL}${course.coverImage}`) : `https://via.placeholder.com/800x450/${course.thumbColor?.replace('#', '') || '3b82f6'}/ffffff?text=Course+Preview`}
               />
             </div>
           ) : (
             <div
               className="aspect-video rounded-xl flex items-center justify-center text-white relative overflow-hidden"
-              style={{ background: `linear-gradient(135deg, ${course.thumbColor || '#3b82f6'}, ${(course.thumbColor || '#3b82f6')}aa)` }}
+              style={{ background: !course.coverImage ? `linear-gradient(135deg, ${course.thumbColor || '#3b82f6'}, ${(course.thumbColor || '#3b82f6')}aa)` : 'none' }}
             >
-              <PlayCircle className="h-20 w-20 opacity-90 hover:scale-110 transition-transform cursor-pointer" />
-              <Badge className="absolute top-3 left-3 bg-white/95 text-zinc-900 text-[10px] hover:bg-white">Preview free</Badge>
+              {course.coverImage && (
+                <img 
+                  src={course.coverImage.startsWith('http') ? course.coverImage : `${import.meta.env.VITE_TUTOR_API_URL}${course.coverImage}`} 
+                  alt={course.title}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              )}
+              {course.coverImage && <div className="absolute inset-0 bg-black/30 hover:bg-black/20 transition-colors cursor-pointer" />}
+              <PlayCircle className="h-20 w-20 opacity-90 hover:scale-110 transition-transform cursor-pointer absolute z-10" />
+              <Badge className="absolute top-3 left-3 bg-white/95 text-zinc-900 text-[10px] hover:bg-white z-10">Preview free</Badge>
             </div>
           )}
 
           <div className="flex items-center gap-3 flex-wrap text-xs">
-            <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{course.rating} ({Math.round(course.students * 0.4).toLocaleString()} reviews)</span>
+            <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{averageRating} ({course.reviews?.length || 0} reviews)</span>
             <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{course.students.toLocaleString()} students</span>
-            <span className="flex items-center gap-1"><Globe className="h-3.5 w-3.5" />English, Hindi</span>
+            <span className="flex items-center gap-1"><Globe className="h-3.5 w-3.5" />{course.language || 'English'}</span>
             <Badge variant="outline" className="text-[10px]">{course.level}</Badge>
           </div>
 
@@ -300,35 +409,45 @@ export default function CourseDetailPage() {
             <TabsContent value="curriculum" className="mt-4">
               <Card>
                 <CardContent className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="text-sm font-semibold">{curriculum.length} sections · {curriculum.reduce((s: any, c: any) => s + c.lessons.length, 0)} lessons · {course.hours}h total</p>
-                  </div>
-                  <Accordion type="multiple" defaultValue={['s0']}>
-                    {curriculum.map((sec: any, i: number) => (
-                      <AccordionItem key={i} value={`s${i}`}>
-                        <AccordionTrigger className="text-xs hover:no-underline">
-                          <div className="flex items-center justify-between w-full pr-3">
-                            <span>{sec.title}</span>
-                            <span className="text-[10px] text-muted-foreground">{sec.lessons.length} lessons</span>
-                          </div>
-                        </AccordionTrigger>
-                        <AccordionContent>
-                          <ul className="space-y-1.5">
-                            {sec.lessons.map((l: any, j: number) => (
-                              <li key={j} className="flex items-center justify-between text-xs px-3 py-2 rounded hover:bg-accent">
-                                <div className="flex items-center gap-2">
-                                  {enrolled || l.preview ? <PlayCircle className="h-3.5 w-3.5 text-primary" /> : <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
-                                  <span className={enrolled || l.preview ? '' : 'text-muted-foreground'}>{l.title || l.t}</span>
-                                  {l.preview && <Badge variant="outline" className="text-[9px]">Preview</Badge>}
-                                </div>
-                                <span className="text-[10px] text-muted-foreground">{l.duration || l.d}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </AccordionContent>
-                      </AccordionItem>
-                    ))}
-                  </Accordion>
+                  {curriculum && curriculum.length > 0 ? (
+                    <>
+                      <div className="flex items-center justify-between mb-3">
+                        <p className="text-sm font-semibold">{curriculum.length} sections · {totalLessonsCount} lessons · {formatDuration(totalDurationMinutes)} total</p>
+                      </div>
+                      <Accordion type="multiple" defaultValue={['s0']}>
+                        {curriculum.map((sec: any, i: number) => (
+                          <AccordionItem key={i} value={`s${i}`}>
+                            <AccordionTrigger className="text-xs hover:no-underline">
+                              <div className="flex items-center justify-between w-full pr-3">
+                                <span>{sec.title}</span>
+                                <span className="text-[10px] text-muted-foreground">{sec.lessons?.length || 0} lessons</span>
+                              </div>
+                            </AccordionTrigger>
+                            <AccordionContent>
+                              <ul className="space-y-1.5">
+                                {(sec.lessons || []).map((l: any, j: number) => (
+                                  <li key={j} className="flex items-center justify-between text-xs px-3 py-2 rounded hover:bg-accent">
+                                    <div className="flex items-center gap-2">
+                                      {enrolled || l.preview ? (
+                                        l.type === 'reading' ? <FileText className="h-3.5 w-3.5 text-primary" /> :
+                                        l.type === 'quiz' ? <BookOpen className="h-3.5 w-3.5 text-primary" /> :
+                                        <PlayCircle className="h-3.5 w-3.5 text-primary" />
+                                      ) : <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
+                                      <span className={enrolled || l.preview ? '' : 'text-muted-foreground'}>{l.title || l.t}</span>
+                                      {l.preview && <Badge variant="outline" className="text-[9px]">Preview</Badge>}
+                                    </div>
+                                    <span className="text-[10px] text-muted-foreground">{l.duration || l.d}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </AccordionContent>
+                          </AccordionItem>
+                        ))}
+                      </Accordion>
+                    </>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No curriculum available yet.</p>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -338,15 +457,23 @@ export default function CourseDetailPage() {
                 <CardContent className="p-5">
                   <div className="flex items-start gap-4">
                     <Avatar className="h-16 w-16">
-                      <AvatarFallback className="bg-primary/10 text-primary text-lg">{(course.tutor || '').split(' ').map((s: string) => s[0]).join('')}</AvatarFallback>
+                      {course.tutorProfileImage ? (
+                        <img 
+                          src={(course.tutorProfileImage.startsWith('http') || course.tutorProfileImage.startsWith('data:')) ? course.tutorProfileImage : `${import.meta.env.VITE_TUTOR_API_URL}${course.tutorProfileImage}`} 
+                          alt={course.tutor} 
+                          className="w-full h-full object-cover" 
+                        />
+                      ) : (
+                        <AvatarFallback className="bg-primary/10 text-primary text-lg">{(course.tutor || '').split(' ').map((s: string) => s[0]).join('')}</AvatarFallback>
+                      )}
                     </Avatar>
                     <div className="flex-1">
                       <Link to={`/tutors/${course.tutor.toLowerCase().replace(/\s+/g, '-')}`} className="text-sm font-semibold hover:text-primary">{course.tutor}</Link>
                       <p className="text-xs text-muted-foreground">{course.primaryExpertise || 'Instructor'} · {course.yearsExperience || 0} yrs{course.notableEmployers ? ` · Ex-${course.notableEmployers.split(',')[0]}` : ''}</p>
                       <div className="flex items-center gap-3 mt-2 text-[10px] text-muted-foreground">
-                        <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />4.9 instructor rating</span>
-                        <span className="flex items-center gap-1"><Users className="h-3 w-3" />48,210 students</span>
-                        <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" />12 courses</span>
+                        <span className="flex items-center gap-1"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{course.rating || 4.0} instructor rating</span>
+                        <span className="flex items-center gap-1"><Users className="h-3 w-3" />{course.students.toLocaleString()} students</span>
+                        <span className="flex items-center gap-1"><BookOpen className="h-3 w-3" />{tutorCoursesCount > 0 ? tutorCoursesCount : ''} Courses</span>
                       </div>
                       <p className="text-xs mt-3 text-muted-foreground leading-relaxed whitespace-pre-wrap">
                         {course.whyTeach || course.tutorBio}
@@ -362,23 +489,26 @@ export default function CourseDetailPage() {
                 <CardContent className="p-5">
                   <div className="flex items-center gap-6 mb-4">
                     <div className="text-center">
-                      <p className="text-3xl font-bold">{course.rating}</p>
+                      <p className="text-3xl font-bold">{averageRating}</p>
                       <div className="flex justify-center mt-1">
                         {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className={`h-3 w-3 ${i < Math.floor(course.rating) ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} />
+                          <Star key={i} className={`h-3 w-3 ${i < Math.floor(averageRating) ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} />
                         ))}
                       </div>
                       <p className="text-[10px] text-muted-foreground mt-1">Course rating</p>
                     </div>
                     <div className="flex-1 space-y-1">
-                      {[5,4,3,2,1].map(s => (
-                        <div key={s} className="flex items-center gap-2 text-[10px]">
-                          <span className="w-3">{s}</span>
-                          <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
-                          <Progress value={s === 5 ? 78 : s === 4 ? 17 : s === 3 ? 3 : 1} className="h-1 flex-1" />
-                          <span className="w-8 text-right text-muted-foreground">{s === 5 ? '78%' : s === 4 ? '17%' : '3%'}</span>
-                        </div>
-                      ))}
+                      {[5,4,3,2,1].map(s => {
+                        const pct = reviewStats[s as keyof typeof reviewStats] || 0;
+                        return (
+                          <div key={s} className="flex items-center gap-2 text-[10px]">
+                            <span className="w-3">{s}</span>
+                            <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                            <Progress value={pct} className="h-1 flex-1" />
+                            <span className="w-8 text-right text-muted-foreground">{pct}%</span>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                   <div className="flex justify-end mb-4">
@@ -425,23 +555,27 @@ export default function CourseDetailPage() {
                   </div>
                   <Separator className="my-4" />
                   <div className="space-y-4">
-                    {(course.reviews || []).map((r: any, i: number) => (
-                      <div key={i} className="flex gap-3">
-                        <Avatar className="h-8 w-8"><AvatarFallback className="text-[10px]">{r.name.split(' ').map((s: string) => s[0]).join('')}</AvatarFallback></Avatar>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="text-xs font-medium">{r.name}</p>
-                            <div className="flex">
-                              {Array.from({ length: 5 }).map((_, ii) => (
-                                <Star key={ii} className={`h-2.5 w-2.5 ${ii < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} />
-                              ))}
+                    {course.reviews && course.reviews.length > 0 ? (
+                      course.reviews.map((r: any, i: number) => (
+                        <div key={i} className="flex gap-3">
+                          <Avatar className="h-8 w-8"><AvatarFallback className="text-[10px]">{(r.name || 'User').split(' ').map((s: string) => s[0]).join('')}</AvatarFallback></Avatar>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <p className="text-xs font-medium">{r.name}</p>
+                              <div className="flex">
+                                {Array.from({ length: 5 }).map((_, ii) => (
+                                  <Star key={ii} className={`h-2.5 w-2.5 ${ii < r.rating ? 'fill-amber-400 text-amber-400' : 'text-muted'}`} />
+                                ))}
+                              </div>
+                              <span className="text-[10px] text-muted-foreground">· {r.date}</span>
                             </div>
-                            <span className="text-[10px] text-muted-foreground">· {r.date}</span>
+                            <p className="text-xs mt-1 text-muted-foreground">{r.text}</p>
                           </div>
-                          <p className="text-xs mt-1 text-muted-foreground">{r.text}</p>
                         </div>
-                      </div>
-                    ))}
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No reviews available yet.</p>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -450,18 +584,7 @@ export default function CourseDetailPage() {
             <TabsContent value="qa" className="mt-4">
               <Card>
                 <CardContent className="p-5">
-                  <div className="space-y-4">
-                    {(course.qa || []).map((q: any, i: number) => (
-                      <div key={i} className="border-b pb-3 last:border-0">
-                        <p className="text-sm font-semibold">{q.question}</p>
-                        <p className="text-xs text-muted-foreground mt-1">{q.answer}</p>
-                        <div className="flex items-center gap-2 mt-2 text-[10px] text-muted-foreground">
-                          <span>By {q.user}</span>
-                          <span>· {q.date}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <CourseQA courseId={id!} lessonId={null} candidateId={candidateId} />
                 </CardContent>
               </Card>
             </TabsContent>
@@ -474,16 +597,24 @@ export default function CourseDetailPage() {
             {!enrolled ? (
               <>
                 <div>
-                  <p className="text-2xl font-bold">{course.price === 0 ? 'Free' : `₹${course.price}`}</p>
-                  {course.price > 0 && <p className="text-[10px] text-muted-foreground line-through">₹{course.price * 3}</p>}
+                  <p className="text-2xl font-bold">
+                    {(!course.isPaid || !course.price || course.price == 0) 
+                      ? "Free" 
+                      : `₹${Number(course.price).toLocaleString('en-IN')}`}
+                  </p>
+                  {course.isPaid && course.price > 0 && <p className="text-[10px] text-muted-foreground line-through">₹{course.price * 3}</p>}
                 </div>
                 <Button className="w-full" onClick={() => { setEnrolled(true); toast.success('Enrolled!') }}>
-                  {course.price === 0 ? 'Enroll for free' : 'Enroll now'}
+                  {(!course.isPaid || !course.price || course.price == 0) ? 'Enroll for free' : 'Enroll now'}
                 </Button>
-                <Button variant="outline" className="w-full" onClick={handleAddToCart}>
-                  <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />Add to cart
-                </Button>
-                <div className="text-[10px] text-muted-foreground text-center">7-day money back guarantee</div>
+                {!(!course.isPaid || !course.price || course.price == 0) && (
+                  <>
+                    <Button variant="outline" className="w-full" onClick={handleAddToCart}>
+                      <ShoppingCart className="mr-1.5 h-3.5 w-3.5" />Add to cart
+                    </Button>
+                    <div className="text-[10px] text-muted-foreground text-center">7-day money back guarantee</div>
+                  </>
+                )}
               </>
             ) : (
               <>
@@ -503,16 +634,20 @@ export default function CourseDetailPage() {
             <Separator />
             <div className="text-xs space-y-2">
               <p className="font-semibold">This course includes</p>
-              <Item icon={Clock}>{course.hours} hours of video</Item>
-              <Item icon={BookOpen}>{course.lessons} lessons</Item>
+              <Item icon={Clock}>{formatDuration(totalDurationMinutes)} of video</Item>
+              <Item icon={BookOpen}>{totalLessonsCount} lessons</Item>
               <Item icon={BarChart3}>Hands-on projects</Item>
               <Item icon={Award}>Verified certificate</Item>
               <Item icon={Globe}>Lifetime access</Item>
             </div>
-            <Separator />
-            <div className="text-[10px] flex items-center gap-1.5 text-muted-foreground">
-              <Tag className="h-3 w-3" />Apply coupon: <span className="font-mono text-primary">LEARN20</span>
-            </div>
+            {course.couponCode && (
+              <>
+                <Separator />
+                <div className="text-[10px] flex items-center gap-1.5 text-muted-foreground">
+                  <Tag className="h-3 w-3" />Apply coupon: <span className="font-mono text-primary">{course.couponCode}</span>
+                </div>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>

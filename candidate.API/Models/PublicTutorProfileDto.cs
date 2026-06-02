@@ -16,6 +16,7 @@ namespace candidate.API.Models
         public string Twitter { get; set; } = "";
         public string NotableEmployers { get; set; } = "";
         public string VideoUrl { get; set; } = "";
+        public string Expertise { get; set; } = "";
         public string[] Languages { get; set; } = new string[0];
         public string[] Badges { get; set; } = new string[0];
 

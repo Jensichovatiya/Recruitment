@@ -27,6 +27,7 @@ const ENTRIES: NavEntry[] = [
       { label: 'My Courses', href: '/tutor/courses', icon: BookOpen },
       { label: 'New Course', href: '/tutor/courses/new', icon: PlusCircle },
       { label: 'Students', href: '/tutor/students', icon: Users },
+      { label: 'Q&A', href: '/tutor/qa', icon: MessageSquare },
       { label: 'Messages', href: '/tutor/messages', icon: MessageSquare },
       { label: 'Mock Tests', href: '/tutor/mock-tests', icon: FileText },
       { label: 'Mentoring', href: '/tutor/mentoring', icon: Video },
@@ -66,6 +67,7 @@ const ROUTE_LABELS: Record<string, string> = {
   '/tutor/courses': 'My Courses',
   '/tutor/courses/new': 'New Course',
   '/tutor/students': 'Students',
+  '/tutor/qa': 'Q&A Management',
   '/tutor/earnings': 'Earnings',
   '/tutor/messages': 'Messages',
   '/tutor/analytics': 'Analytics',
@@ -97,6 +99,7 @@ const NOTIFICATIONS = [
 const MOBILE_NAV = [
   { label: 'Dashboard', href: '/tutor/dashboard', icon: LayoutDashboard },
   { label: 'Courses', href: '/tutor/courses', icon: BookOpen },
+  { label: 'Q&A', href: '/tutor/qa', icon: MessageSquare },
   { label: 'Students', href: '/tutor/students', icon: Users },
   { label: 'Earnings', href: '/tutor/earnings', icon: DollarSign },
 ]
